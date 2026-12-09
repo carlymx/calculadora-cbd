@@ -1,0 +1,4713 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Calculadora de dosis de CBD · v261202-0017</title>
+<meta name="description" content="Calculadora orientativa de dosis de CBD por peso, vía de administración y objetivo. No sustituye el consejo médico.">
+<style>
+  :root {
+    --bg: #f5f7fa; --surface: #ffffff; --text: #1e293b; --text-secondary: #475569;
+    --primary: #0f766e; --primary-hover: #0d5f58; --on-primary: #ffffff;
+    --border: #cbd5e1; --warning-bg: #fef3c7; --warning-text: #92400e;
+    --danger-bg: #fee2e2; --danger-text: #991b1b;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.07); --radius: 12px; --input-bg: #ffffff;
+    --input-border: #7d8a9c;
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a; --surface: #1e293b; --text: #f1f5f9; --text-secondary: #94a3b8;
+    --primary: #2dd4bf; --primary-hover: #5eead4; --on-primary: #0f172a;
+    --border: #334155; --warning-bg: #422006; --warning-text: #fcd34d;
+    --danger-bg: #450a0a; --danger-text: #fca5a5;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.4); --input-bg: #0f172a; color-scheme: dark;
+    --input-border: #6b7a92;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: var(--bg); transition: background .25s; }
+  body {
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; padding: 1.5rem;
+    transition: background .25s, color .25s; min-height: 100vh;
+    /* flex-start, no el «stretch» por defecto: si no, la tarjeta se estira
+       hasta la altura de la ventana y deja un hueco vacío bajo el pie. */
+    display: flex; justify-content: center; align-items: flex-start;
+  }
+  .app {
+    max-width: 780px; width: 100%; background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 2rem; transition: background .25s, box-shadow .25s;
+  }
+  header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.2rem; flex-wrap: wrap; gap: .8rem; }
+  .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  h1 { font-size: 1.6rem; font-weight: 700; }
+  h1 span { color: var(--primary); }
+  .theme-toggle, .help-toggle {
+    background: var(--border); border: none; border-radius: 999px; padding: .5rem 1rem;
+    cursor: pointer; font-size: .95rem; font-weight: 600; color: var(--text);
+    transition: background .2s, color .2s; display: inline-flex; align-items: center; gap: .35rem;
+  }
+  .theme-toggle:hover, .help-toggle:hover { background: var(--primary); color: var(--on-primary); }
+  .help-toggle { background: var(--primary); color: var(--on-primary); }
+  #ajustesToggle { padding: .5rem .8rem; }
+  .help-toggle:hover { background: var(--primary-hover); }
+
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+  .full { grid-column: 1 / -1; }
+  label { display: block; font-size: .85rem; font-weight: 600; margin-bottom: .3rem; color: var(--text-secondary); }
+  input, select {
+    width: 100%; padding: .65rem .75rem; border: 1px solid var(--input-border);
+    border-radius: 8px; background: var(--input-bg); color: var(--text); font-size: .95rem;
+    transition: border .2s, background .2s, color .2s;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(45,212,191,.25); }
+  .hint { font-size: .75rem; color: var(--text-secondary); margin-top: .25rem; }
+  .btn {
+    background: var(--primary); color: var(--on-primary); border: none; border-radius: 8px;
+    padding: .9rem 1.5rem; font-size: 1rem; font-weight: 700; cursor: pointer; width: 100%;
+    margin-top: 1.5rem; transition: background .2s, color .2s, transform .05s;
+  }
+  .btn:hover { background: var(--primary-hover); }
+  .btn:active { transform: scale(.99); }
+
+  #debug { display: none; }
+  #debug.is-visible {
+    display: block;
+    background: var(--warning-bg); color: var(--warning-text);
+    padding: .6rem .9rem; border-radius: 8px; font-size: .85rem; margin-bottom: 1rem;
+    border-left: 4px solid currentColor; font-family: ui-monospace, monospace;
+  }
+  #debug.ok { background: #dcfce7; color: #166534; border-left-color: #166534; }
+  [data-theme="dark"] #debug.ok { background: #052e16; color: #86efac; border-left-color: #86efac; }
+  #debug.err { background: var(--danger-bg); color: var(--danger-text); border-left-color: currentColor; }
+
+  #results { margin-top: 2rem; display: none; }
+  .stale-flag {
+    display: none; margin-bottom: .8rem; padding: .55rem .8rem; border-radius: 8px;
+    background: var(--warning-bg); color: var(--warning-text);
+    font-size: .82rem; font-weight: 600;
+  }
+  #results.is-stale .stale-flag { display: block; }
+  #results.is-stale .result-card { opacity: .45; }
+  .result-card {
+    background: var(--bg); border-radius: var(--radius); padding: 1.5rem;
+    border: 2px solid var(--primary); transition: background .25s, border-color .25s;
+    animation: appear .4s ease-out; transition: opacity .2s;
+  }
+  @keyframes appear { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .dose-main { text-align: center; padding: 1rem 0; border-bottom: 1px solid var(--border); margin-bottom: 1rem; }
+  .dose-main .number { font-size: 2.6rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+  .dose-main .unit { font-size: 1rem; color: var(--text-secondary); }
+  .dose-main .sub { font-size: .82rem; color: var(--text-secondary); margin-top: .3rem; }
+  .dose-main .ref {
+    font-size: .74rem; color: var(--text-secondary); margin-top: .25rem; line-height: 1.4;
+  }
+  .dose-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; margin: 1rem 0; }
+  .dose-grid .dose-item { flex: 1 1 140px; max-width: 240px; }
+  .dose-grid .schedule-note {
+    flex: 1 1 100%; max-width: none; font-size: .78rem; line-height: 1.5;
+    color: var(--text-secondary); text-align: left;
+  }
+  .dose-item { background: var(--surface); border-radius: 8px; padding: .8rem; text-align: center; border: 1px solid var(--border); }
+  .dose-item .label { font-size: .8rem; color: var(--text-secondary); }
+  .dose-item .value { font-size: 1.3rem; font-weight: 700; }
+  .info-row {
+    display: flex; justify-content: space-between; padding: .45rem 0;
+    border-bottom: 1px dashed var(--border); font-size: .9rem; gap: 1rem;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .k { color: var(--text-secondary); }
+  .info-row .v { font-weight: 600; text-align: right; }
+  .alert { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; font-size: .85rem; line-height: 1.5; }
+  .alert-warning { background: var(--warning-bg); color: var(--warning-text); }
+  .alert-danger { background: var(--danger-bg); color: var(--danger-text); }
+
+  .disclaimer {
+    margin-top: 1.5rem; font-size: .75rem; color: var(--text-secondary);
+    text-align: center; line-height: 1.5; border-top: 1px solid var(--border); padding-top: 1rem;
+  }
+
+  /* ============================================================
+     AVISO LEGAL PERSISTENTE (F01)
+     ============================================================ */
+  .legal-banner {
+    display: flex; align-items: flex-start; gap: .7rem;
+    background: var(--warning-bg); color: var(--warning-text);
+    border-left: 4px solid currentColor; border-radius: 8px;
+    padding: .7rem .95rem; margin-bottom: 1.2rem;
+    font-size: .82rem; line-height: 1.55;
+  }
+  .legal-banner .lb-icon { font-size: 1rem; line-height: 1.4; flex-shrink: 0; }
+  .legal-banner .lb-text { flex: 1 1 auto; min-width: 0; }
+  .legal-banner .lb-link {
+    background: none; border: 0; padding: 0; margin: 0;
+    font: inherit; color: inherit; font-weight: 700; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 2px;
+  }
+  .legal-banner .lb-link:hover { text-decoration-thickness: 2px; }
+  .legal-banner.is-minor {
+    background: var(--danger-bg); color: var(--danger-text);
+    animation: appear .3s ease-out;
+  }
+  /* Utilidad de ocultación. Con !important a propósito: si otra regla fija
+     `display` en ese elemento (p. ej. .legal-banner es flex), una clase normal
+     perdería por orden y el bloque se vería igual. Ya pasó: `is-hidden` se usó
+     sin estar definido y el historial vacío se mostraba. */
+  .is-hidden { display: none !important; }
+  .legal-banner.is-hidden { display: none; }
+
+  .alert-inline { margin-top: .8rem; }
+  .alert-list { margin: .45rem 0 .6rem 1.1rem; }
+  .alert-list li { margin-bottom: .3rem; line-height: 1.45; }
+  .alert-ok {
+    background: #dcfce7; color: #166534; border-left: 4px solid currentColor;
+  }
+  [data-theme="dark"] .alert-ok { background: #052e16; color: #86efac; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  /* ============================================================
+     GLOSARIO EN LÍNEA (F03)
+     ============================================================ */
+  .term {
+    background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit;
+    text-decoration: underline dotted; text-underline-offset: 3px; cursor: help;
+    text-align: inherit;
+  }
+  .term:hover, .term:focus-visible, .term[aria-expanded="true"] { color: var(--primary); }
+  .term[aria-expanded="true"] { text-decoration-style: solid; }
+  .term-def {
+    display: block; text-align: left; margin: .45rem 0 .2rem;
+    padding: .55rem .75rem; background: var(--surface);
+    border-left: 3px solid var(--primary); border-radius: 6px;
+    font-size: .8rem; line-height: 1.55; color: var(--text); font-weight: 400;
+  }
+  .glosario { margin: .5rem 0 0; }
+  .glosario dt { font-weight: 700; margin-top: .8rem; color: var(--text); }
+  .glosario dd { margin: .2rem 0 0; font-size: .88rem; line-height: 1.6; }
+
+  /* ============================================================
+     VERIFICADOR DE INTERACCIONES (F10)
+     ============================================================ */
+  .inter-acc, .util {
+    margin-top: 1.1rem; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg);
+  }
+  .inter-acc > summary, .util > summary {
+    list-style: none; cursor: pointer; padding: .75rem .9rem;
+    display: flex; justify-content: space-between; align-items: center; gap: .6rem;
+    font-size: .9rem; font-weight: 600; border-radius: 8px;
+  }
+  .inter-acc > summary::-webkit-details-marker,
+  .util > summary::-webkit-details-marker { display: none; }
+  .inter-acc > summary::after, .util > summary::after {
+    content: '▾'; color: var(--text-secondary); font-size: .8rem;
+  }
+  .inter-acc[open] > summary::after, .util[open] > summary::after { content: '▴'; }
+  .inter-acc[open] > summary, .util[open] > summary {
+    border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0;
+  }
+  .inter-acc > summary:hover, .util > summary:hover { background: rgba(45,212,191,.09); }
+  .ia-count, .box-count {
+    font-size: .78rem; font-weight: 600; color: var(--text-secondary); white-space: nowrap;
+  }
+  .ia-count.is-on { color: var(--danger-text); }
+  .ia-body, .u-body { padding: .8rem .9rem .9rem; }
+  .u-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .7rem; margin: .8rem 0 .4rem;
+  }
+  .u-result { font-size: .82rem; font-weight: 600; margin: .2rem 0 .4rem; line-height: 1.5; }
+
+  /* ============================================================
+     PANEL DE AJUSTES
+     ============================================================ */
+  .aj-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin: .6rem 0 .2rem; }
+  .aj-campo { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: .5rem 0; }
+  .aj-campo label { margin: 0; }
+  .aj-campo select { width: auto; min-width: 15rem; padding: .45rem .55rem; font-size: .85rem; }
+  .aj-campo input { width: auto; flex: 1 1 12rem; padding: .45rem .55rem; font-size: .85rem; }
+  .aj-meta {
+    font-size: .8rem; line-height: 1.5; color: var(--text-secondary);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: .5rem .7rem;
+  }
+  .aj-preview {
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: .7rem .8rem; margin-top: .6rem; background: var(--bg); font-size: .82rem;
+  }
+  .aj-preview p { margin: 0; line-height: 1.5; }
+  .aj-mensaje { font-size: .8rem; line-height: 1.5; margin: .6rem 0 0; color: var(--text-secondary); }
+  .aj-mensaje.aj-error { color: var(--danger-text); font-weight: 600; }
+
+  /* ============================================================
+     TIPO DE PRODUCTO (F11)
+     ============================================================ */
+  .espectro {
+    margin-top: .9rem; padding: .7rem .85rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    font-size: .82rem; line-height: 1.55;
+  }
+
+  /* ============================================================
+     PLAN DE SUBIDA (F09)
+     ============================================================ */
+  .titula {
+    margin-top: 1rem; padding: .8rem .9rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg); font-size: .84rem;
+  }
+  .titula h4 { font-size: .86rem; font-weight: 700; margin: 0 0 .4rem; }
+  .titula-lista { margin: .2rem 0 .5rem; padding-left: 1.15rem; font-size: .82rem; }
+  .titula-lista li { margin-bottom: .25rem; }
+  .titula-meta { color: var(--text-secondary); }
+  .titula-ok { color: var(--text); }
+
+  /* ============================================================
+     MEDIDAS SEGÚN CONCENTRACIÓN
+     ============================================================ */
+  .medidas-envoltura { overflow-x: auto; margin: .6rem 0 .2rem; }
+  .medidas-tabla { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .medidas-tabla th, .medidas-tabla td {
+    text-align: left; padding: .38rem .5rem; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .medidas-tabla th {
+    font-size: .72rem; text-transform: uppercase; letter-spacing: .03em;
+    color: var(--text-secondary); font-weight: 700;
+  }
+  .medidas-tabla tbody tr:last-child td { border-bottom: 0; }
+  .medidas-tabla .med-conc { font-weight: 600; }
+
+  /* ============================================================
+     PERFILES Y MODO MOSTRADOR
+     ============================================================ */
+  /* Separada del formulario por una línea: es una decisión previa (quién
+     eres), no un campo más de la calculadora. */
+  .opcional { font-weight: 400; color: var(--text-secondary); }
+
+  .perfil-barra {
+    margin: 1.1rem 0 0; padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+  #cbdForm { margin-top: 1.2rem; }
+  .perfil-fila { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+  .perfil-lab { display: inline; margin: 0; font-size: .8rem; }
+  .perfil-select { width: auto; flex: 1 1 9rem; padding: .42rem .55rem; font-size: .85rem; }
+  .btn-mini {
+    font: inherit; font-size: .78rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+    padding: .42rem .6rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+  }
+  .btn-mini:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-mini:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .btn-mini:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-mini:disabled:hover { border-color: var(--border); color: var(--text); }
+  .btn-peligro { color: var(--danger-text); border-color: var(--danger-text); }
+  .btn-peligro:hover { background: var(--danger-bg); color: var(--danger-text); }
+  .perfil-editor { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+  .perfil-editor input { width: auto; flex: 1 1 12rem; padding: .42rem .55rem; font-size: .85rem; }
+  .perfil-error { margin: .5rem 0 0; font-size: .78rem; font-weight: 600; color: var(--danger-text); }
+  .mostrador-aviso {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem;
+    margin: .7rem 0 0; padding: .55rem .7rem .55rem .8rem; border-radius: 8px;
+    background: var(--warning-bg); color: var(--warning-text); font-size: .82rem;
+  }
+  .mostrador-texto { flex: 1 1 auto; }
+  .mostrador-x {
+    font: inherit; font-size: .8rem; font-weight: 700; line-height: 1; cursor: pointer;
+    border: 0; background: transparent; color: inherit;
+    padding: .15rem .35rem; border-radius: 6px;
+  }
+  .mostrador-x:hover { background: rgba(0, 0, 0, .07); }
+  .mostrador-x:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+  /* ============================================================
+     HISTORIAL DE CÁLCULOS (F04)
+     ============================================================ */
+  .hist-lista { list-style: none; margin: .6rem 0 0; padding: 0; }
+  .hist-item {
+    display: flex; align-items: flex-start; gap: .55rem; flex-wrap: wrap;
+    padding: .55rem 0; border-top: 1px solid var(--border); font-size: .82rem;
+  }
+  .hist-item:first-child { border-top: 0; }
+  .hist-main { flex: 1 1 11rem; min-width: 0; }
+  .hist-cifra { font-weight: 700; }
+  .hist-cliente {
+    display: block; font-size: .76rem; font-weight: 700;
+    color: var(--primary); margin-bottom: .1rem; overflow-wrap: anywhere;
+  }
+  .hist-meta { display: block; color: var(--text-secondary); font-size: .76rem; }
+  .hist-cuando { color: var(--text-secondary); font-size: .74rem; white-space: nowrap; margin-top: .1rem; }
+  .hist-del, .hist-rep, .hist-si, .hist-no {
+    font: inherit; font-size: .74rem; font-weight: 600; cursor: pointer; line-height: 1.2;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+    border-radius: 6px; padding: .22rem .5rem;
+  }
+  .hist-del, .hist-rep { color: var(--text-secondary); }
+  .hist-del:hover { border-color: var(--danger-text); color: var(--danger-text); }
+  .hist-rep:hover { border-color: var(--primary); color: var(--primary); }
+  .hist-del:focus-visible, .hist-rep:focus-visible,
+  .hist-si:focus-visible, .hist-no:focus-visible {
+    outline: 2px solid var(--primary); outline-offset: 2px;
+  }
+  .hist-confirm { display: none; gap: .3rem; }
+  .hist-item.is-confirming .hist-confirm { display: inline-flex; }
+  .hist-item.is-confirming .hist-del { display: none; }
+  .hist-si { color: var(--danger-text); border-color: var(--danger-text); }
+  .hist-si:hover { background: var(--danger-bg); }
+  .hist-no:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* ============================================================
+     EXPORTAR EL PLAN (F06)
+     ============================================================ */
+  .plan-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .8rem; }
+  .btn-plan {
+    font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+    padding: .45rem .7rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+  }
+  .btn-plan:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-plan:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .plan-check {
+    display: inline-flex; align-items: center; gap: .4rem; cursor: pointer;
+    font-size: .78rem; font-weight: 600; color: var(--text-secondary);
+  }
+  .plan-check input[type="checkbox"] {
+    width: 1rem; height: 1rem; min-width: 1rem; margin: 0; padding: 0;
+    accent-color: var(--primary); cursor: pointer;
+  }
+  .plan-pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: .74rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: break-word;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: .7rem .8rem; margin: 0; max-height: 22rem; overflow: auto; color: var(--text);
+  }
+  /* Solo existe para imprimir: en pantalla no ocupa sitio. */
+  #planImpreso { display: none; }
+  .ia-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: .4rem .9rem; margin: .7rem 0;
+  }
+  .ia-item { display: flex; gap: .45rem; align-items: flex-start; font-size: .82rem; }
+  .ia-item input[type="checkbox"] {
+    width: 1rem; height: 1rem; min-width: 1rem; margin: .12rem 0 0; padding: 0;
+    accent-color: var(--primary); cursor: pointer; flex-shrink: 0;
+  }
+  .ia-lab { display: block; font-size: .82rem; font-weight: 600; color: var(--text); cursor: pointer; margin: 0; }
+  .ia-ej { display: block; font-weight: 400; font-size: .74rem; color: var(--text-secondary); }
+  .ia-foot { font-size: .74rem; line-height: 1.5; color: var(--text-secondary); margin-top: .3rem; }
+
+  /* ============================================================
+     FICHA DE LA VÍA · qué esperar (F02)
+     ============================================================ */
+  .via-guide {
+    margin-top: 1rem; padding: .9rem 1rem;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface);
+  }
+  .vg-head {
+    display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap;
+    margin-bottom: .65rem;
+  }
+  .vg-name { font-size: .9rem; font-weight: 700; }
+  .vg-sub { font-size: .75rem; color: var(--text-secondary); }
+  .vg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+  .vg-item { background: var(--bg); border-radius: 6px; padding: .5rem .4rem; text-align: center; }
+  .vg-k { display: block; font-size: .72rem; color: var(--text-secondary); margin-bottom: .1rem; }
+  .vg-v { display: block; font-size: .86rem; font-weight: 700; line-height: 1.3; }
+  .vg-note { font-size: .8rem; line-height: 1.55; margin-top: .75rem; }
+  .vg-caveat {
+    font-size: .76rem; line-height: 1.5; margin-top: .55rem; padding-left: .6rem;
+    border-left: 3px solid var(--border); color: var(--text-secondary);
+  }
+
+  /* ============================================================
+     MODAL DE AYUDA
+     ============================================================ */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 2rem 1rem;
+    overflow-y: auto;
+  }
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    color: var(--text);
+    border-radius: var(--radius);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    max-width: 780px;
+    width: 100%;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    animation: modalIn .3s ease-out;
+    border: 1px solid var(--border);
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(-16px) scale(.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    gap: 1rem;
+  }
+  .modal-header h2 { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+  .modal-close {
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .4rem .7rem;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: var(--text);
+    transition: background .2s, border-color .2s;
+    flex-shrink: 0;
+  }
+  .modal-close:hover { background: var(--danger-bg); border-color: var(--danger-text); color: var(--danger-text); }
+
+  .modal-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    font-size: .92rem;
+    line-height: 1.7;
+  }
+
+  .modal-body h3 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin: 1.6rem 0 .6rem;
+    padding-bottom: .3rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-body h3:first-child { margin-top: 0; }
+  .modal-body p { margin-bottom: .8rem; }
+  .modal-body ul, .modal-body ol { margin: .5rem 0 .9rem 1.3rem; }
+  .modal-body li { margin-bottom: .4rem; }
+  .modal-body strong { color: var(--text); }
+
+  .callout {
+    padding: .9rem 1rem;
+    border-radius: 8px;
+    margin: 1rem 0;
+    font-size: .88rem;
+    border-left: 4px solid;
+  }
+  .callout-warning { background: var(--warning-bg); color: var(--warning-text); border-left-color: var(--warning-text); }
+  .callout-danger { background: var(--danger-bg); color: var(--danger-text); border-left-color: var(--danger-text); }
+  .callout-info { background: rgba(45,212,191,.1); color: var(--text); border-left-color: var(--primary); }
+  [data-theme="dark"] .callout-info { background: rgba(45,212,191,.12); }
+
+  .badge {
+    display: inline-block;
+    background: var(--primary);
+    color: var(--on-primary);
+    padding: .15rem .5rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 700;
+    margin-right: .3rem;
+  }
+
+  .modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .modal-consent {
+    display: flex; align-items: flex-start; gap: .5rem;
+    margin: 0; font-size: .82rem; font-weight: 400; line-height: 1.45;
+    color: var(--text); cursor: pointer; max-width: 26rem;
+  }
+  .modal-gate {
+    margin: 0; max-width: 26rem;
+    font-size: .82rem; line-height: 1.45; color: var(--text-secondary);
+  }
+  .modal-consent[hidden], .modal-gate[hidden] { display: none; }
+  .modal-consent input[type="checkbox"] {
+    width: 1.05rem; height: 1.05rem; min-width: 1.05rem; margin: .1rem 0 0; padding: 0;
+    accent-color: var(--primary); cursor: pointer; flex-shrink: 0;
+  }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:disabled:hover { background: var(--primary); }
+  .modal-footer .btn { width: auto; margin-top: 0; padding: .6rem 1.4rem; font-size: .9rem; }
+
+  @media (max-width: 600px) {
+    .grid { grid-template-columns: 1fr; }
+    .dose-grid .dose-item { flex-basis: 100%; max-width: none; }
+    .vg-grid { grid-template-columns: 1fr; gap: .35rem; }
+    .vg-item { display: flex; justify-content: space-between; align-items: baseline; text-align: left; }
+    .vg-k { margin-bottom: 0; }
+    .app { padding: 1.2rem; }
+    .modal-overlay { padding: 0; }
+    .modal { max-height: 100vh; border-radius: 0; }
+    .modal-body { padding: 1.1rem; }
+    .modal-header { padding: 1rem 1.1rem; }
+    .modal-footer { flex-direction: column; align-items: stretch; padding: 1rem 1.1rem; }
+    .modal-consent { max-width: none; }
+    .modal-footer .btn { align-self: flex-end; }
+    .modal-header h2 { font-size: 1.1rem; }
+  }
+  /* La hoja impresa no es una captura de la app: es un documento. Colores
+     fijos, sin sombras y sin fondos (las impresoras los recortan). Con
+     `body.con-plan` —lo pone renderPlan al calcular— se imprime solo el plan;
+     sin él, Ctrl+P antes de calcular saca la página tal cual. */
+  /* Los márgenes de la hoja se hacen con relleno, no con @page: si el diálogo de
+     impresión está en «Márgenes: Ninguno», el navegador ignora @page y la hoja
+     sale al ras. El relleno horizontal se aplica a todas las páginas; el
+     vertical, al principio y al final, y cada sección de la guía pone el suyo
+     para que ninguna empiece pegada al borde. */
+  @media print {
+    body { padding: 0; background: #fff; color: #111; }
+    .app { box-shadow: none; max-width: none; padding: 0; background: #fff; }
+    .header-actions, #debug, .legal-banner, form, .util, .stale-flag, .disclaimer,
+    #perfilBarra, .modal-overlay {
+      display: none !important;
+    }
+    #results { display: block !important; margin-top: 0; }
+
+    body.con-plan header, body.con-plan #results { display: none !important; }
+    body.con-plan #planImpreso {
+      display: block !important; padding: 14mm 12mm 9mm;
+    }
+
+    #planSalida { color: #111; font-size: 11pt; line-height: 1.55; }
+    #planSalida .doc-head {
+      display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+      border-bottom: 2px solid #111; padding-bottom: .3rem; margin-bottom: .8rem;
+    }
+    #planSalida .doc-brand { font-size: 13pt; font-weight: 700; }
+    #planSalida .doc-meta { font-size: 8pt; color: #555; text-align: right; }
+
+    #planSalida .doc-cifra {
+      display: flex; align-items: baseline; gap: .5rem; justify-content: center;
+    }
+    #planSalida .doc-num { font-size: 40pt; font-weight: 700; line-height: 1; }
+    #planSalida .doc-unit { font-size: 12pt; color: #333; }
+    #planSalida .doc-sub { font-size: 11pt; color: #555; margin: .15rem 0 .25rem; text-align: center; }
+
+    #planSalida h2 {
+      font-size: 9.5pt; text-transform: uppercase; letter-spacing: .09em; color: #666;
+      border-bottom: 1px solid #ccc; padding-bottom: .12rem;
+      margin: 1rem 0 .35rem; page-break-after: avoid;
+    }
+
+    #planSalida table { width: 100%; border-collapse: collapse; font-size: 10pt; }
+    #planSalida th {
+      text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: .04em;
+      color: #555; font-weight: 600; padding: .18rem .5rem .18rem 0;
+      border-bottom: 1px solid #ccc;
+    }
+    #planSalida td { padding: .2rem .5rem .2rem 0; border-bottom: 1px solid #eee; vertical-align: top; }
+    #planSalida tr:last-child td, #planSalida tr:last-child th { border-bottom: 0; }
+    #planSalida tr { page-break-inside: avoid; }
+    #planSalida .doc-datos th { width: 11rem; color: #555; }
+    #planSalida .doc-datos td { border-bottom: 1px solid #f0f0f0; }
+
+    #planSalida .doc-tomas { display: flex; gap: .5rem; }
+    #planSalida .doc-toma {
+      flex: 1; border: 1px solid #ccc; border-radius: 5px; padding: .4rem .55rem;
+    }
+    #planSalida .doc-toma span {
+      display: block; font-size: 7.5pt; text-transform: uppercase; letter-spacing: .05em; color: #666;
+    }
+    #planSalida .doc-toma strong { font-size: 15pt; }
+
+    #planSalida .doc-paso {
+      display: flex; justify-content: space-between; gap: .6rem;
+      border-left: 3px solid #111; padding: .2rem .6rem; margin: .25rem 0;
+      page-break-inside: avoid;
+    }
+    #planSalida .doc-paso em { font-style: normal; color: #555; }
+
+    #planSalida .doc-nota { font-size: 9.5pt; color: #555; margin: .35rem 0 .25rem; }
+    #planSalida .doc-para { text-align: center; font-size: 11.5pt; margin: .45rem 0 0; }
+    #planSalida .doc-notas { margin-top: 1rem; page-break-inside: avoid; }
+    #planSalida .doc-notas h2 { font-size: 8pt; }
+    #planSalida .doc-notas ul { font-size: 8.5pt; color: #444; line-height: 1.5; }
+
+    /* Hoja informativa: empieza en página nueva y va en una columna de lectura. */
+    #planSalida .doc-guia {
+      page-break-before: always; padding-top: 8mm;
+      font-size: 11pt; line-height: 1.45;
+    }
+    /* Cada sección de la guía, entera en una página y con aire arriba: así las
+       páginas segunda y siguientes no empiezan pegadas al borde. */
+    #planSalida .doc-cap { page-break-inside: avoid; }
+    #planSalida .doc-cap + .doc-cap { padding-top: 5mm; }
+    #planSalida .doc-guia-title {
+      font-size: 16pt; letter-spacing: 0; text-transform: none; color: #111;
+      border-bottom: 2px solid #111; margin: 0 0 .8rem; padding-bottom: .2rem;
+    }
+    #planSalida .doc-guia h3 {
+      font-size: 10pt; margin: .55rem 0 .15rem; color: #111;
+      border-bottom: 1px solid #ddd; padding-bottom: .08rem; page-break-after: avoid;
+    }
+    #planSalida .doc-guia p { margin: .15rem 0 .3rem; }
+    #planSalida .doc-guia ul, #planSalida .doc-guia ol { margin: .2rem 0 .5rem 1.1rem; }
+    #planSalida .doc-guia li { margin-bottom: .15rem; }
+    #planSalida .doc-guia .callout {
+      border-left: 3px solid #999; padding: .2rem .55rem; margin: .3rem 0;
+      background: transparent; color: #111; page-break-inside: avoid;
+    }
+    #planSalida .doc-guia .callout-danger { border-left-color: #a33; }
+    #planSalida .doc-guia .callout-warning { border-left-color: #a86b00; }
+    #planSalida .doc-guia .callout-info { border-left-color: #3b6ea5; }
+    #planSalida .doc-glosario { font-size: 10pt; }
+    #planSalida .doc-def { margin: 0 0 .18rem; line-height: 1.4; }
+    #planSalida .doc-guia .badge {
+      border: 1px solid #999; border-radius: 3px; padding: 0 .25rem;
+      font-size: 8pt; background: transparent; color: #111;
+    }
+    #planSalida ul { margin: .2rem 0 .2rem 1rem; padding: 0; font-size: 9pt; }
+    #planSalida li { margin-bottom: .12rem; }
+
+    #planSalida .doc-foot {
+      margin-top: 1.1rem; border-top: 1px solid #ccc; padding-top: .35rem;
+      font-size: 8pt; line-height: 1.45; color: #666;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div id="debug">⏳ Comprobando JavaScript…</div>
+  <noscript>
+    <div style="background:#fee2e2;color:#991b1b;padding:1rem;border-radius:8px;margin-bottom:1rem;font-weight:600;">
+      ⚠️ JavaScript está desactivado o bloqueado. Esta calculadora no puede funcionar sin JavaScript.
+    </div>
+  </noscript>
+
+  <header>
+    <h1>🌿 Calculadora de <span>CBD</span></h1>
+    <div class="header-actions">
+      <button class="help-toggle" id="helpToggle" type="button" aria-label="Abrir ayuda sobre el CBD">
+        ❓ Ayuda
+      </button>
+      <button class="theme-toggle" id="ajustesToggle" type="button"
+              aria-label="Abrir ajustes" title="Ajustes">⚙️</button>
+    </div>
+  </header>
+
+  <!-- F01 · Aviso legal persistente. No es descartable a propósito:
+       es la única advertencia visible antes de introducir datos. -->
+  <div class="legal-banner" id="legalBanner" role="note">
+    <span class="lb-icon" aria-hidden="true">⚠️</span>
+    <p class="lb-text"><span id="legalBannerText"><strong>Herramienta informativa.</strong> No sustituye el consejo médico ni sirve para diagnosticar o tratar. <strong>No debe usarse en menores de 18 años</strong> salvo indicación y supervisión médica. </span><button type="button" class="lb-link" id="legalMore">Leer por qué</button></p>
+  </div>
+
+  <!-- Perfiles: quién usa la calculadora. El modo mostrador no escribe nada. -->
+  <div class="perfil-barra" id="perfilBarra">
+    <div class="perfil-fila">
+      <label for="perfil" class="perfil-lab">Perfil</label>
+      <select id="perfil" class="perfil-select"></select>
+      <button type="button" class="btn-mini" id="perfilNuevo">＋ Nuevo</button>
+      <button type="button" class="btn-mini" id="perfilEditar">✎ Editar</button>
+    </div>
+
+    <div class="perfil-editor is-hidden" id="perfilEditor">
+      <label for="perfilNombre" class="sr-only">Nombre del perfil</label>
+      <input type="text" id="perfilNombre" maxlength="40" placeholder="Nombre del perfil"
+             autocomplete="off">
+      <button type="button" class="btn-mini" id="perfilGuardar">Guardar</button>
+      <button type="button" class="btn-mini" id="perfilCancelar">Cancelar</button>
+      <button type="button" class="btn-mini btn-peligro is-hidden" id="perfilBorrar">Eliminar</button>
+    </div>
+
+    <p class="perfil-error is-hidden" id="perfilError" aria-live="polite"></p>
+
+    <div class="mostrador-aviso is-hidden" id="mostradorAviso" role="status">
+      <span class="mostrador-texto">🏪 <strong>Modo mostrador.</strong> Nada de lo que hagas
+      aquí se guarda: ni el historial ni la exportación. Al cerrar, no queda rastro. Para
+      salir, elige otro perfil arriba.</span>
+      <button type="button" class="mostrador-x" id="mostradorCerrar"
+              aria-label="Ocultar este aviso para siempre">✕</button>
+    </div>
+  </div>
+
+  <form id="cbdForm" autocomplete="off" novalidate>
+    <div class="grid">
+      <div class="full is-hidden" id="clienteCampo">
+        <label for="cliente">Para quién es <span class="opcional">(opcional)</span></label>
+        <input type="text" id="cliente" maxlength="60" autocomplete="off"
+               placeholder="Nombre del cliente">
+        <p class="hint">Se usa solo para identificar el cálculo en el historial y en la hoja
+        impresa. No se guarda fuera de esta consulta.</p>
+      </div>
+      <div>
+        <label for="edad">Edad (años)</label>
+        <input type="number" id="edad" min="1" max="120" value="30">
+        <p class="hint">Menores de 18: la FSA desaconseja su uso salvo indicación médica.</p>
+      </div>
+      <div>
+        <label for="peso">Peso (kg)</label>
+        <input type="number" id="peso" min="20" max="250" step="0.5" value="70">
+      </div>
+      <div class="full">
+        <label for="via">Vía de consumo</label>
+        <select id="via">
+          <option value="sublingual">Aceite sublingual (gotas en la lengua)</option>
+          <option value="vapeo">Vapeo / inhalación de destilado</option>
+          <option value="comida">Comida / comestible</option>
+          <option value="infusion">Infusión / bebida</option>
+        </select>
+      </div>
+      <div class="full">
+        <label for="condicion">Problema o dolencia principal</label>
+        <select id="condicion">
+          <option value="ansiedad">Ansiedad</option>
+          <option value="dolor_espalda">Dolor de espalda / muscular</option>
+          <option value="temblores">Temblores</option>
+          <option value="insomnio">Insomnio / problemas de sueño</option>
+          <option value="estres">Estrés cotidiano</option>
+          <option value="dolor_cronico">Dolor crónico / neuropático</option>
+          <option value="nauseas">Náuseas</option>
+          <option value="inflamacion">Inflamación</option>
+          <option value="epilepsia">Epilepsia refractaria (requiere supervisión médica)</option>
+        </select>
+      </div>
+      <div>
+        <label for="gravedad">Gravedad / intensidad</label>
+        <select id="gravedad">
+          <option value="leve">Leve</option>
+          <option value="moderada" selected>Moderada</option>
+          <option value="severa">Severa</option>
+        </select>
+      </div>
+      <div>
+        <label for="experiencia">Experiencia con CBD</label>
+        <select id="experiencia">
+          <option value="nunca" selected>Nunca lo he tomado</option>
+          <option value="poco">Alguna vez, sin pauta</option>
+          <option value="habitual">Lo tomo habitualmente</option>
+        </select>
+        <p class="hint" id="expHint">Si es la primera vez, el plan empieza por la mitad.</p>
+      </div>
+      <div class="full">
+        <label for="objetivo">Objetivo del día</label>
+        <select id="objetivo">
+          <option value="mantenimiento" selected>Mantenimiento diario (3 tomas)</option>
+          <option value="manana_noche">Mañana y noche (2 tomas)</option>
+          <option value="enfoque">Enfoque diurno (2 tomas)</option>
+          <option value="descanso">Descanso nocturno (1 toma)</option>
+        </select>
+        <p class="hint" id="objHint">Define en cuántas tomas se reparte la dosis.</p>
+      </div>
+      <div class="full">
+        <label for="concentracion">Concentración del producto</label>
+        <input type="text" id="concentracion" placeholder="Ej: 10 · o 5, 10, 20 · o 100 mg/ml" value="10">
+        <p class="hint" id="concHint">Líquidos: % de CBD o mg/ml. Comida/infusión: mg de CBD por
+        porción. Puedes poner varias separadas por comas (5, 10, 20) y se calculan todas a la vez.
+        Para decimales usa el punto (2.5): la coma separa concentraciones.</p>
+      </div>
+      <div class="full">
+        <label for="espectro">Tipo de producto</label>
+        <select id="espectro">
+          <option value="desconocido" selected>No lo sé / no viene en la etiqueta</option>
+          <option value="aislado">Aislado (solo CBD)</option>
+          <option value="amplio">Espectro amplio (sin THC)</option>
+          <option value="completo">Espectro completo (con THC)</option>
+        </select>
+        <p class="hint">No cambia los miligramos: cambia qué puedes esperar y qué hay que vigilar.</p>
+      </div>
+    </div>
+
+    <details class="inter-acc" id="interacciones">
+      <summary>
+        <span>💊 ¿Tomas algún medicamento?</span>
+        <span class="ia-count" id="iaCount" aria-live="polite">ninguno marcado</span>
+      </summary>
+      <div class="ia-body">
+        <p class="hint">El CBD modifica enzimas del hígado (CYP450) y puede subir o bajar el efecto
+        de otros fármacos. Marca lo que tomes.</p>
+        <div class="ia-grid" id="iaGrid"></div>
+        <p class="ia-foot">Lista basada en la alerta de la ANSM de marzo de 2025. No es exhaustiva:
+        si tomas algo que no aparece aquí, consúltalo igualmente.</p>
+      </div>
+    </details>
+
+    <button type="submit" class="btn" id="calcBtn">Calcular dosis orientativa</button>
+  </form>
+
+  <div id="results" aria-live="polite">
+    <p class="stale-flag">Los datos han cambiado. Vuelve a calcular para actualizar la dosis.</p>
+    <div class="result-card">
+      <div class="dose-main">
+        <div class="number" id="doseTotal">—</div>
+        <div class="unit" id="doseUnit">mg de CBD por toma</div>
+        <div class="sub" id="doseSub"></div>
+        <div class="ref" id="doseRef"></div>
+      </div>
+      <div class="dose-grid" id="doseSchedule"></div>
+      <div id="conversionDetails"></div>
+      <div id="viaGuide"></div>
+      <div id="alerts"></div>
+      <div id="espectroInfo"></div>
+      <div id="titulacion"></div>
+
+      <details class="util plan-acc" id="planExport">
+        <summary>
+          <span>📄 Exportar el plan</span>
+          <span class="box-count">texto · PDF</span>
+        </summary>
+        <div class="u-body">
+          <div class="plan-acciones">
+            <button type="button" class="btn-plan" id="planCopiar">📋 Copiar texto</button>
+            <button type="button" class="btn-plan" id="planDescargar">⬇️ Descargar .txt</button>
+            <button type="button" class="btn-plan" id="planImprimir">🖨️ Imprimir / PDF</button>
+            <label class="plan-check">
+              <input type="checkbox" id="planIncluirGuia">
+              <span>Incluir información sobre el CBD</span>
+            </label>
+          </div>
+          <pre class="plan-pre" id="planTexto"></pre>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <details class="util is-hidden" id="historial">
+    <summary>
+      <span>🕘 Historial de cálculos</span>
+      <span class="box-count" id="histEstado" aria-live="polite">0 cálculos</span>
+    </summary>
+    <div class="u-body">
+      <p class="hint" id="histAyuda">Cada cálculo se guarda en este navegador y solo para ti.
+      Puedes borrar cualquier línea sin tocar las demás; pedirá confirmación antes.</p>
+      <ul class="hist-lista" id="histLista"></ul>
+      <p class="ia-foot" id="histNota">Se conservan los últimos 50 cálculos. No se envía nada a
+      ninguna parte.</p>
+    </div>
+  </details>
+
+  <details class="util" id="conversor">
+    <summary>
+      <span>🧮 Conversor de unidades</span>
+      <span class="box-count" id="cvEstado">gotas · ml · mg</span>
+    </summary>
+    <div class="u-body">
+      <p class="hint">Cambia cualquier casilla y las demás se recalculan. Sirve para traducir
+      tu dosis a gotas, o para saber cuánto CBD hay en un mililitro.</p>
+
+      <div class="u-grid">
+        <div>
+          <label for="cvGotas">Gotas</label>
+          <input type="number" id="cvGotas" min="0" step="0.5" inputmode="decimal">
+        </div>
+        <div>
+          <label for="cvMl">Mililitros</label>
+          <input type="number" id="cvMl" min="0" step="0.01" inputmode="decimal">
+        </div>
+        <div>
+          <label for="cvMg">Miligramos de CBD</label>
+          <input type="number" id="cvMg" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div>
+          <label for="cvConc">Concentración</label>
+          <input type="text" id="cvConc" placeholder="Ej: 10% o 100 mg/ml">
+        </div>
+        <div>
+          <label for="cvGotasMl">Gotas por ml</label>
+          <input type="number" id="cvGotasMl" min="1" max="60" step="1" value="20">
+        </div>
+      </div>
+
+      <p class="u-result" id="cvResumen" aria-live="polite"></p>
+
+      <p class="ia-foot">La dosis de arriba se calcula con <strong>20 gotas/ml</strong>. Si tu
+      cuentagotas es distinto, mide cuántas gotas llenan 1 ml y ajusta aquí para traducir los
+      miligramos con precisión.</p>
+    </div>
+  </details>
+
+  <div id="planImpreso"><article id="planSalida" class="doc"></article></div>
+
+  <p class="disclaimer">
+    ⚠️ Esta herramienta es solo informativa y no sustituye el consejo médico profesional.
+    Empieza siempre con dosis bajas ("start low, go slow") y consulta a un profesional sanitario.
+  </p>
+</div>
+
+<!-- ============================================================
+     MODAL DE AYUDA
+     ============================================================ -->
+<div class="modal-overlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="helpTitle">📖 Guía completa sobre el CBD</h2>
+      <button class="modal-close" id="helpClose" type="button" aria-label="Cerrar ayuda">✕</button>
+    </div>
+
+    <div class="modal-body" tabindex="0" aria-label="Contenido de la guía">
+
+      <h3>1. ¿Qué es el CBD?</h3>
+      <p>
+        El <strong>cannabidiol (CBD)</strong> es uno de los más de 100 cannabinoides presentes en la planta
+        <em>Cannabis sativa</em>. A diferencia del <strong>THC</strong> (tetrahidrocannabinol), el CBD
+        <strong>no es psicoactivo</strong>: no produce el "colocón" ni altera la percepción de forma
+        significativa. Actúa modulando el sistema endocannabinoide y otros receptores del organismo
+        (serotonina, PPAR, etc.), lo que explica su amplio perfil de efectos potenciales.
+      </p>
+      <div class="callout callout-info">
+        💡 <strong>Dato clave:</strong> el CBD no genera dependencia ni síndrome de abstinencia, y su
+        perfil de seguridad es generalmente bueno en dosis moderadas. Sin embargo, <strong>no es un
+        producto inocuo</strong>: interactúa con enzimas hepáticas y puede afectar a otros medicamentos.
+      </div>
+
+      <h3>2. Propiedades y evidencia científica</h3>
+      <p>La investigación sobre el CBD ha crecido exponencialmente, pero la calidad de la evidencia
+      varía mucho según el uso:</p>
+      <ul>
+        <li>
+          <span class="badge">Evidencia sólida</span>
+          <strong>Epilepsia refractaria.</strong> La FDA aprobó un CBD purificado (Epidiolex) para los
+          síndromes de <strong>Lennox-Gastaut</strong> y <strong>Dravet</strong>, dos encefalopatías
+          epilépticas graves de inicio infantil. La ficha técnica fija el inicio en 5 mg/kg/día, el
+          mantenimiento habitual en 10 mg/kg/día y un máximo de 20 mg/kg/día, siempre con receta y
+          control médico.
+        </li>
+        <li>
+          <span class="badge">Evidencia moderada</span>
+          <strong>Dolor neuropático y espasticidad.</strong> Revisiones sistemáticas muestran una
+          reducción modesta del dolor (aproximadamente un 20–30 % de pacientes con mejoría
+          significativa), aunque el beneficio puede verse compensado por los efectos adversos. Un
+          ensayo reciente en dolor neuropático por lesión medular usó dosis de hasta 800 mg/día.
+        </li>
+        <li>
+          <span class="badge">Evidencia prometedora</span>
+          <strong>Ansiedad.</strong> Los resultados son heterogéneos y a veces contradictorios, pero
+          algunos ensayos con dosis agudas de 200–1.500 mg orales o 13,75 mg vaporizados muestran
+          reducción de la ansiedad con buen perfil de seguridad. Se necesitan más estudios
+          metodológicamente robustos.
+        </li>
+        <li>
+          <span class="badge">Evidencia emergente</span>
+          <strong>Sueño e insomnio.</strong> Los cannabinoides pueden reducir la gravedad del insomnio
+          y mejorar la calidad subjetiva del sueño, pero los estudios son heterogéneos y los efectos
+          objetivos (medidos con actigrafía) son menos consistentes.
+        </li>
+        <li>
+          <span class="badge">Evidencia preliminar</span>
+          <strong>Inflamación, náuseas, estrés cotidiano.</strong> Hay datos preclínicos y algunos
+          estudios pequeños, pero la evidencia en humanos es aún limitada. No se recomienda sustituir
+          tratamientos convencionales por CBD sin consultar a un profesional.
+        </li>
+      </ul>
+
+      <h3>3. La recomendación de la FSA y el famoso umbral de 70 mg/día</h3>
+      <p>
+        La <strong>Food Standards Agency (FSA)</strong> del Reino Unido publicó en
+        <strong>octubre de 2023</strong>, junto a sus comités científicos (ACNFP y COT), una
+        <strong>ingesta diaria aceptable (ADI) provisional</strong> para el CBD de uso alimentario
+        con pureza igual o superior al <strong>98 %</strong>. El valor sale de la evidencia
+        toxicológica revisada, no de estudios de eficacia:
+      </p>
+      <div class="callout callout-warning">
+        ⚠️ <strong>Ingesta diaria aceptable (ADI) provisional:</strong> <strong>0,15 mg de CBD por kg
+        de peso corporal al día</strong>. Para un adulto de <strong>70 kg</strong> son
+        <strong>10 mg/día</strong>. Es una cifra para <strong>adultos sanos</strong> y para
+        <strong>consumo crónico</strong>: no es una dosis terapéutica ni un objetivo a alcanzar.
+      </div>
+      <p>
+        <strong>¿Y los 70 mg/día?</strong> No son una recomendación: son un
+        <strong>umbral de referencia toxicológica</strong>. Equivalen a <strong>1 mg/kg/día</strong>
+        en un adulto de 70 kg y corresponden a la <strong>dosis más baja evaluada en humanos</strong>
+        en la que se observaron interacciones con algunos medicamentos. El propio comité advierte que
+        <strong>no se pueden descartar interacciones por debajo</strong> de esa cifra. En febrero de
+        2020 la FSA había usado 70 mg/día como límite para adultos sanos; en 2023 lo sustituyó por la
+        ADI de 10 mg/día al comprobar que el consumo diario mantenido por encima de ese nivel puede
+        producir efectos adversos con el tiempo, sobre todo hepáticos.
+      </p>
+      <div class="callout callout-danger">
+        🚫 <strong>Menores de 18 años:</strong> la FSA <strong>no establece una ADI para niños</strong>
+        y <strong>desaconseja expresamente su consumo</strong> —igual que en el embarazo, la lactancia,
+        quienes buscan un embarazo y las personas inmunodeprimidas— salvo indicación médica. El único
+        contexto con dosis pediátricas establecidas es el de un medicamento con receta (Epidiolex)
+        para epilepsias graves concretas. <strong>No existe una dosis "de referencia" que puedas
+        aplicar por tu cuenta a un menor.</strong>
+      </div>
+      <p>
+        <strong>En resumen:</strong> esta calculadora usa <strong>70 mg/día como línea de
+        alerta</strong> (zona donde las interacciones son plausibles) y <strong>0,15 mg/kg/día como
+        referencia de consumo crónico prudente</strong>. Por encima de ahí solo tiene sentido en
+        contextos clínicos supervisados.
+      </p>
+
+      <h3>4. Precauciones y efectos secundarios</h3>
+      <p>El CBD se tolera generalmente bien, pero puede producir efectos adversos, especialmente a
+      dosis altas o en combinación con otros fármacos:</p>
+      <ul>
+        <li><strong>Boca seca, mareos, somnolencia/fatiga, diarrea y disminución del apetito</strong>
+        son los más frecuentes.</li>
+        <li><strong>Posible hepatotoxicidad:</strong> estudios en animales y algunos ensayos humanos
+        muestran cambios en el hígado, sobre todo a dosis altas o con medicamentos concomitantes.
+        Precaución en personas con enfermedad hepática.</li>
+        <li><strong>No conducir</strong> si se siente somnoliento o mareado.</li>
+        <li><strong>Embarazo y lactancia:</strong> no se recomienda por falta de datos de seguridad.</li>
+        <li><strong>Menores de 18 años:</strong> la FSA desaconseja su consumo salvo indicación médica y no establece dosis de referencia. Fuera de un tratamiento con receta no hay cifra que aplicar.</li>
+      </ul>
+
+      <h3>5. Interacciones medicamentosas (muy importante)</h3>
+      <p>
+        El CBD inhibe enzimas del <strong>citocromo P450</strong> (sobre todo CYP3A4, CYP2C19 y
+        CYP2C9) y también glucuronidaciones, lo que puede <strong>aumentar o disminuir los
+        niveles</strong> de otros fármacos y provocar efectos adversos o pérdida de eficacia. La
+        agencia francesa del medicamento (<strong>ANSM</strong>), en su alerta de <strong>marzo de
+        2025</strong>, recoge interacciones con estos grupos:
+      </p>
+      <ul>
+        <li><strong>Anticoagulantes:</strong> warfarina, acenocumarol, fluindiona, dabigratán.</li>
+        <li><strong>Antiepilépticos:</strong> ácido valproico, clobazam, lamotrigina, carbamazepina,
+        fenitoína, oxcarbazepina, fenobarbital, topiramato, estiripentol.</li>
+        <li><strong>Inmunosupresores:</strong> everolimus, tacrolimus, sirolimus.</li>
+        <li><strong>Analgésicos:</strong> tramadol, morfina, diflunisal.</li>
+        <li><strong>Antidepresivos:</strong> amitriptilina, citalopram, escitalopram, bupropión.</li>
+        <li><strong>Benzodiacepinas e hipnóticos:</strong> clobazam, lorazepam, zolpidem, ramelteón,
+        tasimelteón.</li>
+        <li><strong>Antipsicóticos y litio:</strong> clozapina, litio.</li>
+        <li><strong>Otros:</strong> digoxina, omeprazol, levotiroxina, estatinas y fibratos,
+        repaglinida, tizanidina, griseofulvina, metadona, propofol.</li>
+      </ul>
+      <p>
+        Algunos fármacos hacen lo contrario: <strong>aceleran la eliminación del CBD</strong> y dejan
+        la dosis corta. Es el caso de la rifampicina y la rifabutina, de la carbamazepina y la
+        fenitoína, y de la hierba de San Juan (hipérico).
+      </p>
+      <div class="callout callout-danger">
+        🚨 <strong>Si tomas algún medicamento, consulta siempre con tu médico o farmacéutico antes de
+        empezar a usar CBD.</strong> Esta lista no es exhaustiva y pueden existir interacciones aún no
+        identificadas. En el formulario puedes marcar los grupos que te afecten: la calculadora
+        añadirá el aviso concreto a tu resultado.
+      </div>
+
+      <h3>6. Vías de administración y biodisponibilidad</h3>
+      <ul>
+        <li>
+          <strong>Sublingual (gotas bajo la lengua):</strong> si se mantienen 60–90 s bajo la lengua,
+          parte del CBD evita el metabolismo hepático de primer paso. El efecto suele aparecer en
+          <strong>15–30 min</strong> y el máximo llega hacia los <strong>30–90 min</strong>. Es la
+          vía más habitual para aceites.
+        </li>
+        <li>
+          <strong>Oral (comida, cápsulas, infusiones):</strong> el CBD pasa por el hígado, donde se
+          metaboliza extensamente. Se estima que <strong>el 70–75 % de lo absorbido se elimina antes
+          de llegar a la sangre</strong>, y la biodisponibilidad absoluta ronda el <strong>6 % en
+          ayunas</strong>. El efecto tarda <strong>30–120 min</strong> y dura más horas.
+        </li>
+        <li>
+          <strong>Inhalada (vapeo):</strong> es la vía con mayor biodisponibilidad medida en humanos
+          (<strong>≈31 %</strong>) y el efecto llega en <strong>3–10 min</strong>, pero la dosis por
+          calada es difícil de controlar y existen riesgos respiratorios. No se recomienda como
+          primera opción.
+        </li>
+      </ul>
+      <div class="callout callout-info">
+        🔬 <strong>Matiz importante:</strong> un ensayo cruzado de 2024 con aceites comerciales no
+        encontró diferencias claras entre gotas sublinguales y cápsulas, probablemente porque parte
+        del aceite se traga antes de absorberse por la mucosa. La ventaja del sublingual depende de
+        la técnica —el tiempo que aguantas las gotas bajo la lengua— más que del formato en sí.
+      </div>
+      <p>
+        Por eso la calculadora aplica <strong>factores correctores</strong>: el vapeo requiere menos
+        miligramos totales para un mismo efecto, mientras que la vía oral requiere más cantidad porque
+        parte del CBD se pierde en el metabolismo hepático.
+      </p>
+      <p>
+        <strong>¿Cuántas tomas al día?</strong> La calculadora reparte la dosis según el
+        <strong>objetivo</strong> que elijas: una sola toma nocturna, dos (mañana y noche) o dos en la
+        primera mitad del día. Si la vía elegida dura poco —el vapeo, 1–3 h— añade una tercera toma,
+        porque con dos no se cubre la jornada. El consenso publicado habla de <strong>dos a tres
+        tomas</strong>; ninguna guía recomienda tres por defecto.
+      </p>
+
+      <h3>7. Legalidad en España</h3>
+      <p>
+        El CBD se encuentra en una situación de <strong>"alegalidad" o "zona gris"</strong>. No está
+        fiscalizado como estupefaciente, pero la <strong>AESAN</strong> (Agencia Española de Seguridad
+        Alimentaria y Nutrición) no ha autorizado el uso de cannabinoides como ingrediente alimentario
+        en la Unión Europea. Su venta como suplemento o alimento <strong>no está regulada de forma
+        clara</strong>, y su comercialización puede ser objeto de interpretaciones judiciales dispares.
+        Si compras CBD, asegúrate de que el producto indique la concentración real y no contenga THC
+        por encima de los límites legales.
+      </p>
+
+      <h3>8. Glosario de términos</h3>
+      <div id="glosarioModal"></div>
+
+      <h3>9. Aviso final</h3>
+      <div class="callout callout-info">
+        Esta guía es <strong>divulgativa</strong> y no sustituye el consejo de un profesional
+        sanitario. La dosis óptima de CBD varía según la persona, la condición, el producto y la vía
+        de administración. <strong>Empieza siempre con dosis bajas y ve aumentando gradualmente</strong>
+        ("start low, go slow"). Si tomas otros medicamentos, estás embarazada, tienes una enfermedad
+        hepática o pretendes usar CBD en un menor, consulta antes con tu médico.
+      </div>
+
+    </div>
+
+    <div class="modal-footer">
+      <p class="modal-gate" id="consentGate" aria-live="polite">Desplázate hasta el final de la
+      guía para poder aceptar.</p>
+      <label class="modal-consent" id="consentLabel" for="aceptoCondiciones" hidden>
+        <input type="checkbox" id="aceptoCondiciones">
+        <span>He leído esta guía y entiendo que la calculadora
+        <strong>no sustituye el consejo médico</strong>.</span>
+      </label>
+      <button class="btn" id="helpFooterClose" type="button" disabled>Entendido, cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="ajustesModal" role="dialog" aria-modal="true" aria-labelledby="ajustesTitulo">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="ajustesTitulo">⚙️ Ajustes</h2>
+      <button class="modal-close" id="ajustesClose" type="button" aria-label="Cerrar ajustes">✕</button>
+    </div>
+
+    <div class="modal-body" tabindex="0" aria-label="Ajustes de la aplicación">
+      <p class="aj-meta" id="ajMeta"></p>
+
+      <h3>Apariencia</h3>
+      <div class="aj-campo">
+        <label for="ajTema">Tema</label>
+        <select id="ajTema">
+          <option value="auto">Automático (el del sistema)</option>
+          <option value="light">Claro</option>
+          <option value="dark">Oscuro</option>
+        </select>
+      </div>
+
+      <h3>Datos</h3>
+      <p>Tus datos viven solo en este navegador y nada sale de aquí salvo que lo exportes tú.
+      Exporta una copia antes de cambiar de versión, de equipo o de navegador.</p>
+      <div class="aj-acciones">
+        <button type="button" class="btn-mini" id="ajExportar">⬇️ Exportar todo (.json)</button>
+        <button type="button" class="btn-mini" id="ajImportar">⬆️ Importar una copia…</button>
+        <input type="file" id="ajArchivo" accept=".json,application/json" class="sr-only">
+      </div>
+
+      <div class="aj-preview is-hidden" id="ajPreview">
+        <p id="ajPreviewTexto"></p>
+        <div class="aj-acciones">
+          <button type="button" class="btn-mini" id="ajFusionar">Fusionar con lo que tengo</button>
+          <button type="button" class="btn-mini btn-peligro" id="ajReemplazar">Reemplazar todo</button>
+          <button type="button" class="btn-mini" id="ajCancelarImport">Cancelar</button>
+        </div>
+      </div>
+
+      <p class="aj-mensaje is-hidden" id="ajMensaje" aria-live="polite"></p>
+
+      <h3>Concentraciones</h3>
+      <p>Las que quieres ver a la vez, separadas por comas. En líquidos son porcentajes (5 = 5 %);
+      en comida e infusión, mg por porción. Los decimales van con punto (2.5), porque la coma
+      separa. Se guardan en el perfil activo; el modo mostrador usa 5, 10 y 20 salvo que digas
+      otra cosa.</p>
+      <div class="aj-campo">
+        <label for="ajConc">Concentraciones</label>
+        <input type="text" id="ajConc" placeholder="5, 10, 20" autocomplete="off">
+        <button type="button" class="btn-mini" id="ajConcGuardar">Guardar</button>
+      </div>
+      <p class="aj-mensaje is-hidden" id="ajConcMsg" aria-live="polite"></p>
+
+      <h3>Borrar</h3>
+      <p>No hay papelera: lo que se borra, se borra. Si dudas, exporta antes.</p>
+      <div class="aj-acciones">
+        <button type="button" class="btn-mini btn-peligro" id="ajBorrarHistorial">Borrar el historial de este perfil</button>
+        <button type="button" class="btn-mini btn-peligro" id="ajBorrarTodo">Borrar todos los datos</button>
+      </div>
+
+      <h3>Actualizaciones</h3>
+      <p>Esta aplicación no se conecta a internet por su cuenta: ni al abrir, ni al calcular, ni al
+      guardar. Solo este botón, si lo pulsas, hará una consulta.</p>
+      <div class="aj-acciones">
+        <button type="button" class="btn-mini" id="ajBuscar">🔎 Buscar actualizaciones</button>
+      </div>
+
+      <h3>Acerca de</h3>
+      <p>Calculadora de CBD <strong id="ajVersion"></strong> (<span id="ajEsquema"></span>).
+      Herramienta informativa: no diagnostica, no trata y no sustituye a un profesional sanitario.
+      Funciona sin instalación ni conexión: el archivo HTML es toda la aplicación.</p>
+      <div class="aj-acciones">
+        <button type="button" class="btn-mini" id="ajCopiarVersion">Copiar versión</button>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn" id="ajustesCerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ Bloque 1: diagnóstico temprano ============ */
+(function () {
+  var dbg = document.getElementById('debug');
+  if (dbg) {
+    dbg.textContent = '✅ JavaScript activo. Cargando calculadora…';
+    dbg.className = 'ok';
+  }
+})();
+</script>
+
+<script>
+/* ============ Bloque 2: datos, cálculo y render ============ */
+/*
+ * Organización en capas (Fase 0 / F00):
+ *   CAPA 1 · DATOS    constantes y textos citables, sin DOM
+ *   CAPA 1.5 · ALMACÉN  documento versionado: leer, migrar, guardar, exportar
+ *   CAPA 2 · CÁLCULO  funciones puras: entrada → resultado numérico
+ *   CAPA 3 · RENDER   única capa que toca el DOM
+ *   CAPA 4 · ARRANQUE eventos y estado de interfaz
+ * Ninguna capa inferior conoce a la superior. Así el historial (F04),
+ * la exportación (F06) y el diario (F16) reutilizan CAPA 2 sin duplicar cuentas.
+ */
+(function () {
+  'use strict';
+
+  /* ============================================================
+     CAPA 0 · UTILIDADES
+     ============================================================ */
+
+  var dbg = document.getElementById('debug');
+
+  /* El panel de diagnóstico ya no es parte de la interfaz: solo se muestra
+     ante un error, o siempre si se abre con ?debug en la URL. */
+  var DEBUG_ON = false;
+  try { DEBUG_ON = /[?&]debug(=|&|$)/.test(window.location.search); } catch (e) {}
+
+  function setDebug(msg, ok, err) {
+    if (!dbg) return;
+    console.log('[CBD]', msg);
+    if (!err && !DEBUG_ON) {
+      dbg.classList.remove('is-visible');
+      return;
+    }
+    dbg.textContent = msg;
+    dbg.className = (err ? 'err' : (ok ? 'ok' : '')) + ' is-visible';
+  }
+
+  function el(id) { return document.getElementById(id); }
+
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function safeRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function safeScroll(node) {
+    try {
+      if (node && typeof node.scrollIntoView === 'function') {
+        node.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    } catch (e) {
+      try { node.scrollIntoView(false); } catch (e2) {}
+    }
+  }
+
+  /* ============================================================
+     CAPA 1 · DATOS
+     Toda constante con relevancia clínica lleva su fuente al lado.
+     ============================================================ */
+
+  /* mg/kg/día de CBD. min/max son el rango publicado para cada uso;
+     `prom` es el punto de partida orientativo que usa la calculadora.
+     Epilepsia refractaria: ficha técnica de Epidiolex (FDA, 2018) —
+     inicio 5 mg/kg/día, mantenimiento 10 mg/kg/día, máximo 20 mg/kg/día,
+     y únicamente con receta y control médico. */
+  var CONDICIONES = {
+    ansiedad:      { min: 0.3, max: 2,   prom: 0.5 },
+    dolor_espalda: { min: 0.5, max: 3,   prom: 0.8 },
+    temblores:     { min: 0.5, max: 2.5, prom: 0.8 },
+    insomnio:      { min: 0.3, max: 2,   prom: 0.5 },
+    estres:        { min: 0.1, max: 1,   prom: 0.3 },
+    dolor_cronico: { min: 1,   max: 5,   prom: 1.5 },
+    nauseas:       { min: 1,   max: 3,   prom: 1.2 },
+    inflamacion:   { min: 0.5, max: 2.5, prom: 0.8 },
+    epilepsia:     { min: 5,   max: 20,  prom: 8 }
+  };
+
+  /* Factor por vía: cuántos mg hay que dar por esa vía para obtener un CBD
+     absorbido comparable. Sublingual es la referencia (1,0).
+     - Oral (comida/infusión): biodisponibilidad ≈6 % en ayunas frente a ≈31 %
+       inhalada (Perucca & Bialer 2020; Millar 2018) → relación oral:inhalado
+       ≈5:1, coherente con el 5,71 de la equivalencia de THC.
+     - Gotas y cápsulas se parecen: el ensayo cruzado de 2024 no encontró
+       diferencias plasmáticas con aceites comerciales (Johnson et al.), por
+       eso oral queda cerca de sublingual y no al doble.
+     - Vapeo 0,25 ≈ 1/4: ligeramente conservador frente al 1/5,2 teórico.
+     Ver docs/INVESTIGACION-pauta-y-vias.md. */
+  var FACTOR_VIA = { sublingual: 1.0, vapeo: 0.25, comida: 1.3, infusion: 1.3 };
+
+  var GRAVEDAD_FACTOR = { leve: 0.7, moderada: 1.0, severa: 1.3 };
+
+  /* Indicaciones en las que las dosis altas son la norma publicada, no una
+     sorpresa: epilepsia refractaria (5–20 mg/kg/día según ficha de Epidiolex),
+     dolor crónico y náuseas. Sirve para modular el tono del aviso de umbral. */
+  /* Qué parte de la dosis objetivo se toma durante la primera semana.
+     El 50 % inicial es convención de práctica clínica («start low, go slow»),
+     no el resultado de un ensayo con productos de venta libre; la cadencia
+     semanal sigue el etiquetado de Epidiolex, que sube la dosis por semanas. */
+  var EXPERIENCIA_INICIO = {
+    nunca:    { factor: 0.5,  dias: 7, etiqueta: 'primera vez' },
+    poco:     { factor: 0.75, dias: 7, etiqueta: 'uso esporádico' },
+    habitual: { factor: 1,    dias: 0, etiqueta: 'uso habitual' }
+  };
+
+  var ETIQUETA_ESPECTRO = {
+    desconocido: 'No declarado',
+    aislado: 'Aislado (solo CBD)',
+    amplio: 'Espectro amplio (sin THC)',
+    completo: 'Espectro completo (con THC)'
+  };
+
+  var INDICACIONES_DOSIS_ALTA = { epilepsia: 1, dolor_cronico: 1, nauseas: 1 };
+
+  /* Nombre legible de cada condición, para redactar los avisos. */
+  var NOMBRE_CONDICION = {
+    ansiedad: 'ansiedad', dolor_espalda: 'dolor de espalda', temblores: 'temblores',
+    insomnio: 'insomnio', estres: 'estrés', dolor_cronico: 'dolor crónico',
+    nauseas: 'náuseas', inflamacion: 'inflamación', epilepsia: 'epilepsia'
+  };
+
+  /* Límites de referencia.
+     ADI: FSA / ACNFP-COT, octubre 2023 — 0,15 mg/kg/día para adultos sanos
+     (≈10 mg/día en 70 kg), referido a CBD de pureza ≥98% y a consumo crónico.
+     Interacción: el mismo documento sitúa en 1 mg/kg/día (≈70 mg en 70 kg)
+     la dosis más baja evaluada en humanos con interacciones medicamentosas
+     observadas; no se pueden descartar por debajo. No es una dosis "segura",
+     es una línea de aviso.
+     Menores de 18: la FSA no establece ADI y desaconseja el consumo salvo
+     indicación médica. */
+  var LIMITES = {
+    adiMgPorKg: 0.15,
+    interaccionMgPorKg: 1,
+    interaccionMgReferencia: 70,
+    gotasPorMl: 20
+  };
+
+  /* El aviso superior es un consentimiento de primera vez: se muestra hasta que
+     se lee la ayuda y se acepta con «Entendido, cerrar». Subir la versión hace
+     que vuelva a pedirse (útil si cambia el contenido del aviso). */
+  /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
+     copia el HTML a otra versión y no la sube, el test falla. */
+  var APP_VERSION = 'v261209-0051';
+
+  /* Cuando exista repositorio, aquí irá la URL de la última release. Mientras
+     sea null, el botón «Buscar actualizaciones» lo dice en vez de fingir. */
+  var REPO_ACTUALIZACIONES = null;
+
+  var CLAVE_AVISO = 'cbd-aviso';
+  var AVISO_VERSION = '1';
+
+  var TEXTO_AVISO_NORMAL =
+    '<strong>Herramienta informativa.</strong> No sustituye el consejo médico ni sirve ' +
+    'para diagnosticar o tratar. <strong>No debe usarse en menores de 18 años</strong> ' +
+    'salvo indicación y supervisión médica. ';
+
+  var TEXTO_AVISO_MENOR =
+    '<strong>Has indicado una edad menor de 18 años.</strong> La FSA desaconseja el CBD ' +
+    'en menores salvo indicación médica y <strong>no establece una dosis de referencia</strong>. ' +
+    'Esta herramienta no sirve para dosificar a un menor. ';
+
+  /* Ficha por vía (F02). Rangos poblacionales, no una predicción individual.
+     Fuentes:
+     - Millar et al. 2018, «A Systematic Review on the Pharmacokinetics of
+       Cannabidiol in Humans» (Front Pharmacol, PMC6275223): Tmax 0–4 h;
+       biodisponibilidad inhalada ≈31 %.
+     - Perucca & Bialer 2020 (CNS Drugs): biodisponibilidad oral absoluta
+       ≈6 % en ayunas, hasta 4× con comida rica en grasa; 70–75 % de lo
+       absorbido se elimina en el primer paso hepático.
+     - Johnson et al. 2024 (Cannabis Cannabinoid Res, DOI 10.1089/can.2023.0117):
+       gotas sublinguales y cápsulas mostraron perfiles plasmáticos equivalentes
+       con aceites comerciales → parte del aceite se traga antes de absorberse.
+     Los tiempos describen cuándo aparece y cuánto dura el efecto percibido,
+     no niveles plasmáticos. */
+  var VIA_INFO = {
+    sublingual: {
+      nombre: 'Sublingual · gotas',
+      inicio: '15–30 min',
+      pico: '30–90 min',
+      duracion: '2–6 h',
+      durMinH: 2, durMaxH: 6,
+      aprovechamiento: 'intermedio, pero poco caracterizado',
+      nota: 'Mantén las gotas bajo la lengua 60–90 s antes de tragar: así una parte del CBD ' +
+            'evita el primer paso hepático. Si te las tragas enseguida, se comporta casi como la vía oral.',
+      matiz: 'Un ensayo cruzado de 2024 no encontró diferencias claras entre gotas y cápsulas ' +
+             'con aceites comerciales: buena parte del aceite se traga antes de absorberse por la ' +
+             'mucosa. Si te pasa eso, los tiempos se alargan hasta los de la vía oral (máximo ' +
+             'hacia 1–4 h).'
+    },
+    vapeo: {
+      nombre: 'Vapeo · inhalación',
+      inicio: '3–10 min',
+      pico: '10–30 min',
+      duracion: '1–3 h',
+      durMinH: 1, durMaxH: 3,
+      aprovechamiento: 'el más alto medido en humanos (≈31 %)',
+      nota: 'El CBD pasa de los pulmones a la sangre sin atravesar el hígado, por eso el efecto ' +
+            'llega antes y con menos miligramos que por vía oral.',
+      matiz: 'La dosis real por calada depende del dispositivo, la temperatura y el destilado: es ' +
+             'la vía con más incertidumbre de dosificación. Además conlleva riesgos respiratorios.'
+    },
+    comida: {
+      nombre: 'Comida · ingerido',
+      inicio: '30–120 min',
+      pico: '1–4 h',
+      duracion: '4–8 h',
+      durMinH: 4, durMaxH: 8,
+      aprovechamiento: 'bajo, ≈6 % en ayunas',
+      nota: 'El hígado elimina entre el 70 y el 75 % del CBD absorbido antes de que llegue a la ' +
+            'sangre (efecto de primer paso). Por eso, para un efecto comparable, esta vía necesita ' +
+            'muchos más miligramos que las demás.',
+      matiz: 'Con una comida rica en grasa la absorción puede multiplicarse por cuatro, así que la ' +
+             'misma porción puede hacer mucho más efecto según lo que hayas comido: no repitas dosis ' +
+             'antes de 2 h.'
+    },
+    infusion: {
+      nombre: 'Infusión · bebida',
+      inicio: '30–120 min',
+      pico: '1–4 h',
+      duracion: '4–8 h',
+      durMinH: 4, durMaxH: 8,
+      aprovechamiento: 'bajo y además variable',
+      nota: 'El CBD es poco soluble en agua: en una infusión parte del producto se queda en el ' +
+            'material vegetal y la cantidad real por taza es difícil de saber.',
+      matiz: 'Por eso aquí se pide la concentración en mg por porción y no en %: es la única forma ' +
+             'de saber cuánto estás tomando de verdad.'
+    }
+  };
+
+  /* Glosario (F03). Una sola fuente de verdad: los términos del resultado
+     y la sección del modal se generan de aquí. */
+  var GLOSARIO = {
+    'biodisponibilidad': {
+      titulo: 'Biodisponibilidad',
+      definicion: 'Porcentaje del CBD que llega a la sangre sin haberse destruido por el ' +
+        'camino. Cuanto más baja, más miligramos hacen falta para el mismo efecto.'
+    },
+    'primer-paso': {
+      titulo: 'Efecto de primer paso',
+      definicion: 'El hígado procesa parte del CBD antes de que llegue a la circulación ' +
+        'general. Por eso la vía oral necesita más cantidad para un efecto comparable.'
+    },
+    'mg-kg': {
+      titulo: 'mg/kg/día',
+      definicion: 'Miligramos de CBD por kilo de peso corporal y día. Es la unidad que usan ' +
+        'los estudios clínicos y la que permite comparar dosis entre pesos distintos.'
+    },
+    'umbral': {
+      titulo: 'Umbral de interacciones',
+      definicion: 'Dosis a partir de la cual se han observado interacciones con otros ' +
+        'medicamentos en estudios en humanos. No es una dosis segura: es una línea de aviso.'
+    },
+    'adi': {
+      titulo: 'ADI (ingesta diaria aceptable)',
+      definicion: 'Cantidad que una agencia considera prudente tomar cada día de forma ' +
+        'continuada. La de la FSA se refiere a adultos sanos y a uso alimentario: no es un ' +
+        'techo terapéutico.'
+    }
+  };
+
+  /* Separación real entre tomas, en horas, según el reparto elegido.
+     Se usa para comprobar si el efecto de la vía cubre ese hueco o no. */
+  var INTERVALOS = {
+    'manana_noche-2': 12,
+    'mantenimiento-3': 8,
+    'enfoque-2': 5,
+    'enfoque-3': 4
+  };
+
+  /* Objetivo del día → reparto de la dosis (F08).
+     El total diario sale de mg/kg/día; el número de tomas es una decisión
+     clínica, no un divisor de conveniencia. El consenso publicado es 2–3
+     tomas, con 2 como mínimo y una sola toma nocturna como forma habitual
+     de empezar (CPhA; Utah DHHS; Epidiolex usa 2).
+     Ver docs/INVESTIGACION-pauta-y-vias.md §1.
+     «Alivio puntual» no se incluye: una dosis de rescate solo tiene sentido
+     dentro de un episodio registrado (F16), no como objetivo diario. */
+  var OBJETIVOS = {
+    manana_noche: {
+      nombre: 'Mañana y noche',
+      tomasBase: 2,
+      repartos: { 2: ['🌅 Mañana', '🌙 Noche'] },
+      nota: 'Al despertar y antes de dormir: la forma más sencilla de mantener un nivel ' +
+            'estable.'
+    },
+    mantenimiento: {
+      nombre: 'Mantenimiento diario',
+      tomasBase: 3,
+      repartos: { 3: ['🌅 Mañana', '☀️ Tarde', '🌙 Noche'] },
+      nota: 'Busca un nivel estable a lo largo del día.'
+    },
+    enfoque: {
+      nombre: 'Enfoque diurno',
+      tomasBase: 2,
+      repartos: { 2: ['🌅 Mañana', '☀️ Mediodía'] },
+      nota: 'Se concentran en la primera mitad del día para no arrastrar somnolencia a la noche.'
+    },
+    descanso: {
+      nombre: 'Descanso nocturno',
+      tomasBase: 1,
+      repartos: { 1: ['🌙 Noche'] },
+      nota: 'Para relajarse y conciliar el sueño. Tómala 60–90 min antes de acostarte.'
+    }
+  };
+
+  /* Interacciones medicamentosas (F10).
+     Fuente: ANSM, «Mélanger CBD et médicaments, ce n'est jamais anodin»
+     (publicado 11/03/2025). Lista oficial de grupos y fármacos.
+     Niveles:
+       alto       → interacción documentada con consecuencia clínica relevante
+       precaucion → interacción documentada, manejable con ajuste o vigilancia
+       reduce     → aceleran la eliminación del CBD; la dosis puede quedarse corta
+     La asignación de nivel es una decisión editorial conservadora nuestra a
+     partir de la ficha técnica de Epidiolex (§7) y de la propia alerta; la
+     ANSM no publica niveles. La lista del documento NO es exhaustiva. */
+  var INTERACCIONES = [
+    { id: 'anticoag',  nivel: 'alto', grupo: 'Anticoagulantes',
+      ej: 'warfarina, acenocumarol, fluindiona, dabigratán',
+      riesgo: 'puede alterar el efecto anticoagulante y desequilibrarlo hacia el sangrado o hacia la trombosis' },
+    { id: 'antiepilep', nivel: 'alto', grupo: 'Antiepilépticos',
+      ej: 'valproico, clobazam, lamotrigina, carbamazepina, fenitoína',
+      riesgo: 'puede descolocar sus niveles y descontrolar las crisis; con ácido valproico además sube el riesgo hepático' },
+    { id: 'inmuno',    nivel: 'alto', grupo: 'Inmunosupresores',
+      ej: 'everolimus, tacrolimus, sirolimus',
+      riesgo: 'eleva sus niveles en sangre y con ellos la toxicidad (la ficha de Epidiolex describe hasta 2,5 veces más exposición a everolimus)' },
+    { id: 'opiaceos',  nivel: 'alto', grupo: 'Analgésicos',
+      ej: 'tramadol, morfina, diflunisal',
+      riesgo: 'con los opioides puede sumarse a la sedación y a la depresión respiratoria; ' +
+              'con el diflunisal el riesgo es metabólico' },
+
+    { id: 'benzos',    nivel: 'precaucion', grupo: 'Benzodiacepinas e hipnóticos',
+      ej: 'clobazam, lorazepam, zolpidem, ramelteón' },
+    { id: 'antipsic',  nivel: 'precaucion', grupo: 'Antipsicóticos y litio',
+      ej: 'clozapina, litio' },
+    { id: 'antidep',   nivel: 'precaucion', grupo: 'Antidepresivos',
+      ej: 'amitriptilina, citalopram, escitalopram, bupropión' },
+    { id: 'estatinas', nivel: 'precaucion', grupo: 'Estatinas y hipolipemiantes',
+      ej: 'estatinas, gemfibrozilo, fenofibrato' },
+    { id: 'ipp',       nivel: 'precaucion', grupo: 'Protectores gástricos (IBP)',
+      ej: 'omeprazol, esomeprazol' },
+    { id: 'tiroides',  nivel: 'precaucion', grupo: 'Hormona tiroidea',
+      ej: 'levotiroxina' },
+    { id: 'cardio',    nivel: 'precaucion', grupo: 'Digoxina / antiarrítmicos',
+      ej: 'digoxina' },
+    { id: 'diabetes',  nivel: 'precaucion', grupo: 'Antidiabéticos orales',
+      ej: 'repaglinida' },
+    { id: 'musculo',   nivel: 'precaucion', grupo: 'Relajantes musculares',
+      ej: 'tizanidina' },
+    { id: 'antifung',  nivel: 'precaucion', grupo: 'Antifúngicos',
+      ej: 'griseofulvina' },
+    { id: 'metadona',  nivel: 'precaucion', grupo: 'Sustitutivos de opioides',
+      ej: 'metadona' },
+    { id: 'anestesia', nivel: 'precaucion', grupo: 'Anestésicos generales',
+      ej: 'propofol' },
+
+    { id: 'antibio',   nivel: 'reduce', grupo: 'Antibióticos inductores',
+      ej: 'rifampicina, rifabutina' },
+    { id: 'hiperico',  nivel: 'reduce', grupo: 'Hierba de San Juan (hipérico)',
+      ej: 'suplemento, no medicamento' }
+  ];
+
+  /* ============================================================
+     CAPA 1.5 · ALMACÉN
+     ------------------------------------------------------------
+     Un único documento en localStorage, con esquema versionado.
+     Especificación completa en docs/DISENO-datos.md.
+
+     Reglas que no se negocian:
+       · un solo documento (escritura atómica, exportación trivial)
+       · schema > el nuestro  → se lee y NO se escribe
+       · nada se guarda si el modo mostrador está activo
+       · el historial guarda entrada Y salida: recalcular el
+         pasado con fórmulas nuevas sería reescribir la historia
+     ============================================================ */
+
+  var CLAVE_DATOS   = 'cbd:d';
+  var CLAVE_RESCATE = 'cbd:d.rescate';
+  var CLAVE_MODO    = 'cbd:modo';
+  var SCHEMA_ACTUAL = 3;
+  /* Versión del cálculo. Sube si cambia una fórmula, no si cambia el formato. */
+  var MOTOR_ACTUAL  = 2;   /* 2: «mantenimiento» pasa de 2 a 3 tomas */
+  var MAX_HISTORIAL = 50;
+  var PERFIL_LOCAL  = 'p_local';
+  var PERFIL_POR_DEFECTO = 'Usuario 01';
+  /* Identificador virtual: no vive en el documento, es el modo efímero. */
+  var ID_MOSTRADOR  = 'p_mostrador';
+  var CLAVE_AVISO_MOSTRADOR = 'cbd:mostrador-aviso';
+
+  /* Cada paso transforma el documento de (n-1) a n. Funciones puras: se
+     prueban con fixtures del esquema antiguo en tests/run.js. */
+  var MIGRACIONES = {
+    1: function (d) {
+      /* Esquema 0: documento anterior a que existiera el esquema (o hecho a
+         mano). Se normaliza sin inventar datos. */
+      d.schema = 1;
+      return d;
+    },
+    2: function (d) {
+      /* «Yo» era el nombre por defecto que ponía la app: pasa a ser genérico.
+         Solo se toca ese nombre exacto, el que pusimos nosotros. */
+      if (Array.isArray(d.perfiles)) {
+        d.perfiles.forEach(function (p) {
+          if (p && p.nombre === 'Yo') p.nombre = PERFIL_POR_DEFECTO;
+        });
+      }
+      d.schema = 2;
+      return d;
+    },
+    3: function (d) {
+      /* Varias concentraciones por perfil. Antes había una sola: el 10 %. */
+      if (Array.isArray(d.perfiles)) {
+        d.perfiles.forEach(function (p) {
+          if (p && (!Array.isArray(p.concentraciones) || !p.concentraciones.length)) {
+            p.concentraciones = ['10'];
+          }
+        });
+      }
+      d.schema = 3;
+      return d;
+    }
+  };
+
+  var almacenDatos = null;
+  var almacenEstado = 'sin-cargar';   /* nuevo|ok|migrado|corrupto|futuro */
+  /* En modo mostrador el historial vive solo aquí: se puede repasar la sesión,
+     pero no se escribe en el documento. */
+  var historialEfimero = [];
+
+  function ahoraMs() { return Date.now(); }
+
+  /* Minutos al este de UTC en el momento de registrar. Con esto el calendario
+     puede agrupar por día local aunque se cambie de zona o de horario. */
+  function desfaseLocal() { return -new Date().getTimezoneOffset(); }
+
+  function nuevoId(prefijo) {
+    var r = null;
+    try {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') r = window.crypto.randomUUID();
+    } catch (e) { r = null; }
+    if (!r) r = ahoraMs().toString(36) + Math.random().toString(36).slice(2, 8);
+    return prefijo + '_' + r;
+  }
+
+  function datosVacios() {
+    var t = ahoraMs();
+    return {
+      app: 'calculadora-cbd',
+      schema: SCHEMA_ACTUAL,
+      escrito: t,
+      perfiles: [{
+        id: PERFIL_LOCAL, nombre: PERFIL_POR_DEFECTO, tipo: 'personal', creado: t,
+        concentraciones: ['10']
+      }],
+      perfilActivo: PERFIL_LOCAL,
+      historial: [],
+      diario: []
+    };
+  }
+
+  function migrar(d) {
+    if (!d || typeof d !== 'object') return null;
+    var schema = typeof d.schema === 'number' ? d.schema : 0;
+    while (schema < SCHEMA_ACTUAL) {
+      var paso = MIGRACIONES[schema + 1];
+      if (typeof paso !== 'function') return null;   /* salto desconocido */
+      d = paso(d);
+      schema = schema + 1;
+      d.schema = schema;
+    }
+    return d;
+  }
+
+  /* Rellena huecos sin tocar lo que ya hay: un documento incompleto no debe
+     romper la app, pero tampoco debe reescribirse a ciegas. */
+  function normalizar(d) {
+    d.app = 'calculadora-cbd';
+    if (!Array.isArray(d.perfiles)) d.perfiles = [];
+    d.perfiles = d.perfiles.filter(function (p) {
+      return p && typeof p.id === 'string' && p.id;
+    });
+    if (!d.perfiles.length) {
+      d.perfiles = [{
+        id: PERFIL_LOCAL, nombre: PERFIL_POR_DEFECTO, tipo: 'personal', creado: ahoraMs(),
+        concentraciones: ['10']
+      }];
+    }
+    /* Defensivo: un perfil sin lista se queda con la de siempre. */
+    d.perfiles.forEach(function (p) {
+      if (!Array.isArray(p.concentraciones) || !p.concentraciones.length) {
+        p.concentraciones = ['10'];
+      }
+    });
+    var ids = d.perfiles.map(function (p) { return p.id; });
+    if (ids.indexOf(d.perfilActivo) === -1) d.perfilActivo = d.perfiles[0].id;
+
+    if (!Array.isArray(d.historial)) d.historial = [];
+    d.historial = d.historial.filter(function (e) {
+      return e && typeof e.id === 'string' && e.entrada && e.salida;
+    });
+    d.historial.forEach(function (e) {
+      if (!e.perfilId) e.perfilId = d.perfilActivo;
+      if (typeof e.t !== 'number') e.t = 0;
+    });
+    d.historial.sort(function (a, b) { return a.t - b.t; });
+
+    if (!Array.isArray(d.diario)) d.diario = [];
+    return d;
+  }
+
+  function almacenCargar() {
+    var raw = safeGet(CLAVE_DATOS);
+    if (raw == null) {
+      almacenDatos = datosVacios();
+      almacenEstado = 'nuevo';
+      return almacenEstado;
+    }
+    var d = null;
+    try { d = JSON.parse(raw); } catch (e) { d = null; }
+    /* Un documento sin `schema` es un esquema 0 legítimo: se migra. Lo que no
+       se acepta es algo que no parece un documento (sin ninguna de sus listas). */
+    var pareceDocumento = d && typeof d === 'object' && !Array.isArray(d) &&
+      (Array.isArray(d.perfiles) || Array.isArray(d.historial) || Array.isArray(d.diario)) &&
+      (typeof d.schema === 'undefined' || typeof d.schema === 'number');
+    if (!pareceDocumento) {
+      /* No se tira: el texto original queda a mano por si hay que rescatar algo. */
+      safeSet(CLAVE_RESCATE, raw);
+      almacenDatos = datosVacios();
+      almacenEstado = 'corrupto';
+      return almacenEstado;
+    }
+    if (d.schema > SCHEMA_ACTUAL) {
+      almacenDatos = d;
+      almacenEstado = 'futuro';
+      return almacenEstado;
+    }
+    var era = typeof d.schema === 'number' ? d.schema : 0;
+    var m = migrar(d);
+    if (!m) {
+      safeSet(CLAVE_RESCATE, raw);
+      almacenDatos = datosVacios();
+      almacenEstado = 'corrupto';
+      return almacenEstado;
+    }
+    almacenDatos = normalizar(m);
+    almacenEstado = era < SCHEMA_ACTUAL ? 'migrado' : 'ok';
+    if (almacenEstado === 'migrado') almacenGuardar();
+    return almacenEstado;
+  }
+
+  function almacenGuardar() {
+    if (!almacenDatos) return false;
+    /* Documento de una versión más nueva: se lee, no se degrada. */
+    if (almacenEstado === 'futuro') return false;
+    almacenDatos.escrito = ahoraMs();
+    var txt;
+    try { txt = JSON.stringify(almacenDatos); } catch (e) { return false; }
+    try {
+      localStorage.setItem(CLAVE_DATOS, txt);
+      if (almacenEstado === 'nuevo' || almacenEstado === 'corrupto') almacenEstado = 'ok';
+      return true;
+    } catch (e) {
+      /* Cuota llena: se recorta el historial a la mitad y se reintenta una vez.
+         Si aun así no cabe, el fallo se propaga para poder avisar. */
+      if (almacenDatos.historial.length > 4) {
+        almacenDatos.historial = almacenDatos.historial.slice(
+          Math.floor(almacenDatos.historial.length / 2)
+        );
+        try { localStorage.setItem(CLAVE_DATOS, JSON.stringify(almacenDatos)); return true; } catch (e2) {}
+      }
+      return false;
+    }
+  }
+
+  function modoMostrador() { return safeGet(CLAVE_MODO) === 'mostrador'; }
+
+  function perfilActivoObj() {
+    if (!almacenDatos) return null;
+    for (var i = 0; i < almacenDatos.perfiles.length; i++) {
+      if (almacenDatos.perfiles[i].id === almacenDatos.perfilActivo) return almacenDatos.perfiles[i];
+    }
+    return null;
+  }
+
+  function esEfimero() {
+    var p = perfilActivoObj();
+    return modoMostrador() || (p && p.tipo === 'efimero');
+  }
+
+  /* ---------- perfiles ---------- */
+
+  function perfilesVisibles() {
+    if (!almacenDatos || !Array.isArray(almacenDatos.perfiles)) return [];
+    return almacenDatos.perfiles.filter(function (p) { return p && p.id; });
+  }
+
+  function limpiarNombre(nombre) {
+    return String(nombre == null ? '' : nombre).replace(/\s+/g, ' ').trim().slice(0, 40);
+  }
+
+  function perfilCrear(nombre) {
+    nombre = limpiarNombre(nombre);
+    if (!nombre || !almacenDatos || almacenEstado === 'futuro') return null;
+    var p = { id: nuevoId('p'), nombre: nombre, tipo: 'personal', creado: ahoraMs() };
+    almacenDatos.perfiles.push(p);
+    almacenDatos.perfilActivo = p.id;
+    almacenGuardar();
+    return p;
+  }
+
+  function perfilRenombrar(id, nombre) {
+    nombre = limpiarNombre(nombre);
+    if (!nombre || !almacenDatos || almacenEstado === 'futuro') return false;
+    for (var i = 0; i < almacenDatos.perfiles.length; i++) {
+      if (almacenDatos.perfiles[i].id === id) {
+        almacenDatos.perfiles[i].nombre = nombre;
+        almacenGuardar();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* Borrar un perfil borra sus datos. Nunca se puede quedar sin ninguno. */
+  function perfilBorrar(id) {
+    if (!almacenDatos || almacenEstado === 'futuro') return false;
+    if (almacenDatos.perfiles.length <= 1) return false;
+    var antes = almacenDatos.perfiles.length;
+    almacenDatos.perfiles = almacenDatos.perfiles.filter(function (p) { return p.id !== id; });
+    if (almacenDatos.perfiles.length === antes) return false;
+    almacenDatos.historial = almacenDatos.historial.filter(function (e) { return e.perfilId !== id; });
+    almacenDatos.diario = almacenDatos.diario.filter(function (e) { return e.perfilId !== id; });
+    if (almacenDatos.perfilActivo === id) almacenDatos.perfilActivo = almacenDatos.perfiles[0].id;
+    almacenGuardar();
+    return true;
+  }
+
+  function perfilActivar(id) {
+    if (!almacenDatos || almacenEstado === 'futuro') return false;
+    for (var i = 0; i < almacenDatos.perfiles.length; i++) {
+      if (almacenDatos.perfiles[i].id === id) {
+        almacenDatos.perfilActivo = id;
+        almacenGuardar();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* Cambiar de modo no toca el documento: la marca vive en su propia clave. */
+  function setModoMostrador(activo) {
+    if (activo) safeSet(CLAVE_MODO, 'mostrador');
+    else safeRemove(CLAVE_MODO);
+    historialEfimero = [];
+  }
+
+  /* El aviso del mostrador se puede descartar de forma permanente. */
+  function avisoMostradorDescartado() { return safeGet(CLAVE_AVISO_MOSTRADOR) === '1'; }
+  function descartarAvisoMostrador() { safeSet(CLAVE_AVISO_MOSTRADOR, '1'); }
+
+  /* Firma para deduplicar: si dos cálculos producen lo mismo, no son dos
+     entradas. Incluye todo lo que cambia el resultado. */
+  function firmaEntrada(e) {
+    var i = e.entrada || {};
+    var salida = e.salida || {};
+    var inter = (i.interacciones || []).slice().sort().join('+');
+    /* La experiencia entra en la firma: dos cálculos idénticos con distinto
+       punto de partida son dos planes distintos, no una repetición. */
+    return [i.edad, i.peso, i.via, i.condicion, i.gravedad, i.objetivo, i.experiencia,
+            i.espectro, i.cliente || '', inter, salida.dosisPorToma].join('|');
+  }
+
+  function entradaDesdeResultado(res) {
+    return {
+      id: nuevoId('h'),
+      perfilId: almacenDatos.perfilActivo,
+      t: ahoraMs(),
+      offsetMin: desfaseLocal(),
+      motor: MOTOR_ACTUAL,
+      entrada: {
+        edad: res.entrada.edad,
+        peso: res.entrada.peso,
+        via: res.entrada.via,
+        condicion: res.entrada.condicion,
+        gravedad: res.entrada.gravedad,
+        objetivo: res.entrada.objetivo,
+        tomas: res.entrada.tomas,
+        experiencia: res.entrada.experiencia,
+        espectro: res.entrada.espectro,
+        cliente: res.entrada.cliente || '',
+        interacciones: (res.entrada.interacciones || []).slice()
+      },
+      salida: {
+        dosisPorToma: res.dosisPorToma,
+        dosisDiaria: res.dosisDiaria,
+        inicioDiaria: res.inicioDiaria,
+        factorInicio: res.factorInicio,
+        tomas: res.tomas,
+        mgPorKg: res.mgPorKg,
+        adiMg: res.adiMg,
+        umbralInteraccionMg: res.umbralInteraccionMg,
+        medidas: (res.medidas || []).map(function (m) {
+          return { texto: m.texto, tipo: m.tipo, porToma: m.porToma, totales: m.totales };
+        }),
+        conc: { porcentaje: res.conc.porcentaje, mgPorMl: res.conc.mgPorMl,
+                mgPorPorcion: res.conc.mgPorPorcion }
+      }
+    };
+  }
+
+  /* Devuelve la entrada guardada o null si no se guardó nada. */
+  function historialAnadir(res) {
+    if (!almacenDatos || !res || !res.ok) return null;
+    if (almacenEstado === 'futuro') return null;    /* no degradar */
+
+    /* Mostrador: se registra en memoria para poder repasar la sesión, pero no
+       se escribe nada. Al salir del modo, desaparece. */
+    if (esEfimero()) {
+      var efimera = entradaDesdeResultado(res);
+      efimera.perfilId = ID_MOSTRADOR;
+      var ultimaEf = historialEfimero[historialEfimero.length - 1];
+      if (ultimaEf && firmaEntrada(ultimaEf) === firmaEntrada(efimera)) {
+        ultimaEf.t = efimera.t;
+        return ultimaEf;
+      }
+      historialEfimero.push(efimera);
+      if (historialEfimero.length > MAX_HISTORIAL) historialEfimero.shift();
+      return efimera;
+    }
+
+    var nueva = entradaDesdeResultado(res);
+    var perfil = almacenDatos.perfilActivo;
+    var mias = almacenDatos.historial.filter(function (e) { return e.perfilId === perfil; });
+    var ultima = mias[mias.length - 1];
+
+    if (ultima && firmaEntrada(ultima) === firmaEntrada(nueva)) {
+      ultima.t = nueva.t;                           /* repetir no duplica */
+      almacenGuardar();
+      return ultima;
+    }
+
+    almacenDatos.historial.push(nueva);
+
+    /* Tope por perfil: fuera las más antiguas. */
+    var todas = almacenDatos.historial.filter(function (e) { return e.perfilId === perfil; });
+    if (todas.length > MAX_HISTORIAL) {
+      var sobran = todas.length - MAX_HISTORIAL;
+      var fuera = {};
+      todas.slice(0, sobran).forEach(function (e) { fuera[e.id] = true; });
+      almacenDatos.historial = almacenDatos.historial.filter(function (e) { return !fuera[e.id]; });
+    }
+
+    almacenGuardar();
+    return nueva;
+  }
+
+  function historialBorrar(id) {
+    if (esEfimero()) {
+      var antesEf = historialEfimero.length;
+      historialEfimero = historialEfimero.filter(function (e) { return e.id !== id; });
+      return historialEfimero.length !== antesEf;
+    }
+    if (!almacenDatos) return false;
+    var antes = almacenDatos.historial.length;
+    almacenDatos.historial = almacenDatos.historial.filter(function (e) { return e.id !== id; });
+    if (almacenDatos.historial.length === antes) return false;
+    almacenGuardar();
+    return true;
+  }
+
+  function historialVisible(perfilId) {
+    if (esEfimero()) return historialEfimero.slice();
+    if (!almacenDatos) return [];
+    var p = perfilId || almacenDatos.perfilActivo;
+    return almacenDatos.historial.filter(function (e) { return e.perfilId === p; });
+  }
+
+  function almacenExportar() {
+    return JSON.stringify({
+      app: 'calculadora-cbd',
+      schema: SCHEMA_ACTUAL,
+      exportado: ahoraMs(),
+      datos: almacenDatos
+    }, null, 2);
+  }
+
+  /* Fusiona b sobre a por id; gana el t más reciente. No muta los originales. */
+  function fusionarDatos(a, b) {
+    var out = JSON.parse(JSON.stringify(a));
+    out.perfiles = out.perfiles || [];
+    out.historial = out.historial || [];
+    out.diario = out.diario || [];
+
+    var hayPerfil = {};
+    out.perfiles.forEach(function (p) { hayPerfil[p.id] = true; });
+    (b.perfiles || []).forEach(function (p) {
+      if (!p || !p.id) return;
+      if (hayPerfil[p.id]) {
+        out.perfiles.forEach(function (q) {
+          if (q.id === p.id) { q.nombre = q.nombre || p.nombre; q.tipo = q.tipo || p.tipo; }
+        });
+      } else {
+        out.perfiles.push(p);
+        hayPerfil[p.id] = true;
+      }
+    });
+
+    function fusionarLista(destino, origen) {
+      var porId = {};
+      destino.forEach(function (x, i) { porId[x.id] = i; });
+      origen.forEach(function (x) {
+        if (!x || !x.id) return;
+        var i = porId[x.id];
+        if (i === undefined) { destino.push(x); porId[x.id] = destino.length - 1; }
+        else if ((x.t || 0) > (destino[i].t || 0)) { destino[i] = x; }
+      });
+    }
+    fusionarLista(out.historial, b.historial || []);
+    fusionarLista(out.diario, b.diario || []);
+
+    out.historial.sort(function (x, y) { return (x.t || 0) - (y.t || 0); });
+    return normalizar(out);
+  }
+
+  /* Separa «leer y validar» de «aplicar»: la vista previa necesita lo primero
+     sin tocar los datos, y el usuario decide después. */
+  function almacenPreparar(txt) {
+    var obj = null;
+    try { obj = JSON.parse(String(txt)); } catch (e) { obj = null; }
+    if (!obj || typeof obj !== 'object') {
+      return { ok: false, error: 'El archivo no es un JSON válido.' };
+    }
+    var d = obj.datos ? obj.datos : obj;
+    if (!d || typeof d !== 'object' || (!Array.isArray(d.perfiles) && !Array.isArray(d.historial))) {
+      return { ok: false, error: 'El archivo no parece una copia de esta aplicación.' };
+    }
+    var schema = typeof d.schema === 'number' ? d.schema : 0;
+    if (schema > SCHEMA_ACTUAL) {
+      return { ok: false, error: 'La copia viene de una versión más nueva. Actualiza antes la aplicación.' };
+    }
+    var m = migrar(d);
+    if (!m) return { ok: false, error: 'No se pudo interpretar la copia.' };
+    return { ok: true, datos: normalizar(m) };
+  }
+
+  /* Cuenta lo que aportaría una copia, sin aplicarla. */
+  function compararImportacion(d) {
+    var actuales = {};
+    (almacenDatos ? almacenDatos.historial : []).forEach(function (e) { actuales[e.id] = e.t; });
+    var nuevas = 0, actualizadas = 0;
+    var entradas = (d && d.historial) || [];
+    entradas.forEach(function (e) {
+      if (!(e.id in actuales)) nuevas++;
+      else if ((e.t || 0) > (actuales[e.id] || 0)) actualizadas++;
+    });
+    return {
+      nuevas: nuevas, actualizadas: actualizadas, entradas: entradas.length,
+      perfiles: ((d && d.perfiles) || []).length
+    };
+  }
+
+  function almacenAplicarImportacion(d, modo) {
+    if (!d) return false;
+    if (modo === 'reemplazar') almacenDatos = d;
+    else almacenDatos = fusionarDatos(almacenDatos || datosVacios(), d);
+    almacenEstado = 'ok';
+    almacenGuardar();
+    return true;
+  }
+
+  function almacenImportar(txt, modo) {
+    var p = almacenPreparar(txt);
+    if (!p.ok) return p;
+
+    var antes = almacenDatos ? almacenDatos.historial.length : 0;
+    var idsAntes = {};
+    (almacenDatos ? almacenDatos.historial : []).forEach(function (e) { idsAntes[e.id] = e.t; });
+
+    almacenAplicarImportacion(p.datos, modo);
+
+    if (modo === 'reemplazar') {
+      return { ok: true, modo: 'reemplazar', total: almacenDatos.historial.length, antes: antes };
+    }
+
+    var nuevas = 0, actualizadas = 0;
+    almacenDatos.historial.forEach(function (e) {
+      if (!(e.id in idsAntes)) nuevas++;
+      else if (idsAntes[e.id] !== e.t) actualizadas++;
+    });
+    return { ok: true, modo: 'fusionar', nuevas: nuevas, actualizadas: actualizadas,
+             total: almacenDatos.historial.length, antes: antes };
+  }
+
+  /* Borrar datos. Nunca toca las preferencias del dispositivo (tema, aviso),
+     que no son datos de salud. */
+  function almacenBorrarHistorial(perfilId) {
+    if (esEfimero()) { historialEfimero = []; return true; }
+    if (!almacenDatos || almacenEstado === 'futuro') return false;
+    var id = perfilId || almacenDatos.perfilActivo;
+    var antes = almacenDatos.historial.length;
+    almacenDatos.historial = almacenDatos.historial.filter(function (e) { return e.perfilId !== id; });
+    if (almacenDatos.historial.length === antes) return false;
+    almacenGuardar();
+    return true;
+  }
+
+  function almacenBorrarTodo() {
+    if (almacenEstado === 'futuro') return false;
+    almacenDatos = datosVacios();
+    almacenEstado = 'ok';
+    historialEfimero = [];
+    almacenGuardar();
+    return true;
+  }
+
+  /* Superficie para pruebas y para el futuro panel de ajustes. */
+  window.cbdAlmacen = {
+    CLAVE_DATOS: CLAVE_DATOS,
+    CLAVE_RESCATE: CLAVE_RESCATE,
+    CLAVE_MODO: CLAVE_MODO,
+    SCHEMA_ACTUAL: SCHEMA_ACTUAL,
+    MOTOR_ACTUAL: MOTOR_ACTUAL,
+    MAX_HISTORIAL: MAX_HISTORIAL,
+    cargar: almacenCargar,
+    guardar: almacenGuardar,
+    estado: function () { return almacenEstado; },
+    datos: function () { return almacenDatos; },
+    anadirHistorial: historialAnadir,
+    borrarHistorial: historialBorrar,
+    historialVisible: historialVisible,
+    perfiles: perfilesVisibles,
+    perfilActivo: function () { return almacenDatos ? almacenDatos.perfilActivo : null; },
+    crearPerfil: perfilCrear,
+    renombrarPerfil: perfilRenombrar,
+    borrarPerfil: perfilBorrar,
+    activarPerfil: perfilActivar,
+    setMostrador: setModoMostrador,
+    ID_MOSTRADOR: ID_MOSTRADOR,
+    avisoMostradorDescartado: avisoMostradorDescartado,
+    descartarAvisoMostrador: descartarAvisoMostrador,
+    historialEfimero: function () { return historialEfimero.slice(); },
+    exportar: almacenExportar,
+    importar: almacenImportar,
+    preparar: almacenPreparar,
+    comparar: compararImportacion,
+    aplicarImportacion: almacenAplicarImportacion,
+    borrarHistorialPerfil: almacenBorrarHistorial,
+    borrarTodo: almacenBorrarTodo,
+    fusionar: fusionarDatos,
+    migrar: migrar,
+    normalizar: normalizar,
+    modoMostrador: modoMostrador,
+    esEfimero: esEfimero
+  };
+
+  /* ============================================================
+     CAPA 2 · CÁLCULO  (pura: sin DOM, sin localStorage)
+     ============================================================ */
+
+  /* Una lista de concentraciones: «5, 10, 20». Se aceptan comas y puntos y
+     coma. Sin duplicados y con tope, para que la tabla no se desmadre. */
+  function separarConcentraciones(raw) {
+    if (raw == null) return [];
+    var partes = String(raw).split(/[,;]+/);
+    var salida = [];
+    for (var i = 0; i < partes.length; i++) {
+      var t = partes[i].trim();
+      if (t && salida.indexOf(t) === -1) salida.push(t);
+    }
+    return salida.slice(0, 6);
+  }
+
+  function escaparHtml(t) {
+    return String(t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* Normaliza lo que el usuario escribe en el campo de concentración.
+     Líquidos: "%" o "mg/ml" → mg por ml (y su % equivalente).
+     Comida/infusión: mg de CBD por porción. */
+  function parseConcentracion(raw, via) {
+    var result = { porcentaje: null, mgPorMl: null, mgPorPorcion: null };
+    if (raw == null) return result;
+    raw = String(raw).trim();
+    if (!raw) return result;
+
+    var clean = raw.replace(',', '.');
+    var match = clean.match(/-?\d+(\.\d+)?/);
+    var num = match ? parseFloat(match[0]) : NaN;
+    if (isNaN(num) || num <= 0) return result;
+
+    if (via === 'comida' || via === 'infusion') {
+      result.mgPorPorcion = num;
+      return result;
+    }
+
+    var lower = raw.toLowerCase();
+    if (raw.indexOf('%') !== -1) {
+      result.porcentaje = num;
+      result.mgPorMl = num * 10;
+    } else if (lower.indexOf('mg/ml') !== -1 || lower.indexOf('mg por ml') !== -1) {
+      result.mgPorMl = num;
+      result.porcentaje = num / 10;
+    } else if (lower.indexOf('mg') !== -1) {
+      result.mgPorMl = num;
+      result.porcentaje = num / 10;
+    } else {
+      result.porcentaje = num;
+      result.mgPorMl = num * 10;
+    }
+    return result;
+  }
+
+  /* entrada: { edad, peso, via, condicion, gravedad, concRaw }
+     devuelve: { ok:true, ...números } o { ok:false, error:'mensaje' } */
+  function calcularDosis(entrada) {
+    var edad = entrada.edad;
+    var peso = entrada.peso;
+    var via = entrada.via;
+    var condicion = entrada.condicion;
+    var gravedad = entrada.gravedad;
+    var objetivo = entrada.objetivo;
+
+    if (isNaN(edad) || edad < 1 || edad > 120) {
+      return { ok: false, error: '⚠️ Introduce una edad válida (entre 1 y 120 años)' };
+    }
+    if (isNaN(peso) || peso <= 0 || peso > 400) {
+      return { ok: false, error: '⚠️ Introduce un peso válido en kg' };
+    }
+    if (!CONDICIONES.hasOwnProperty(condicion)) {
+      return { ok: false, error: '⚠️ Selecciona una condición válida' };
+    }
+    if (!FACTOR_VIA.hasOwnProperty(via)) {
+      return { ok: false, error: '⚠️ Selecciona una vía de consumo válida' };
+    }
+    if (!OBJETIVOS.hasOwnProperty(objetivo)) {
+      return { ok: false, error: '⚠️ Selecciona un objetivo válido' };
+    }
+
+    var c = CONDICIONES[condicion];
+    var factorGravedad = GRAVEDAD_FACTOR[gravedad] || 1;
+
+    var mgPorKg = c.prom * factorGravedad;
+    var ajustado = false;
+    if (mgPorKg < c.min) { mgPorKg = c.min; ajustado = true; }
+    if (mgPorKg > c.max) { mgPorKg = c.max; ajustado = true; }
+
+    var dosisDiaria = Math.round(peso * mgPorKg * FACTOR_VIA[via] * 10) / 10;
+
+    var obj = OBJETIVOS[objetivo];
+    var infoVia = VIA_INFO[via];
+
+    /* El objetivo ya trae su reparto: no hay ajuste automático de tomas. */
+    var tomas = obj.tomasBase;
+
+    var reparto = obj.repartos[String(tomas)] || [];
+
+    /* Se redondea la dosis por toma y de ahí se recalcula el total: así
+       "dosis × tomas" cuadra exactamente con la cifra diaria mostrada. */
+    var dosisPorToma = Math.round(dosisDiaria / tomas * 10) / 10;
+    var totalDiario = Math.round(dosisPorToma * tomas * 10) / 10;
+
+    /* La misma dosis expresada en cada concentración indicada. Con una sola,
+       el resultado es el de siempre; con varias, se ven todas a la vez. */
+    var listaConc = separarConcentraciones(entrada.concRaw);
+    /* Rampa de inicio: misma dosis objetivo, pero la primera semana a una
+       fracción. No cambia el cálculo, solo de dónde se parte. */
+    var exp = EXPERIENCIA_INICIO[entrada.experiencia] || EXPERIENCIA_INICIO.habitual;
+    var factorInicio = exp.factor;
+    /* La cifra de inicio se redondea sobre el total, no sobre la toma: así «la
+       mitad de 35.0» es 17.5 y no un 17.6 que extraña a quien divide a mano.
+       Por toma se muestra el cociente redondeado. */
+    var inicioDiaria = Math.round(totalDiario * factorInicio * 10) / 10;
+    var inicioPorToma = inicioDiaria / tomas;
+
+    var conc = parseConcentracion(listaConc[0], via);
+    var medidas = [];
+
+    for (var k = 0; k < listaConc.length; k++) {
+      var c = parseConcentracion(listaConc[k], via);
+
+      if (c.mgPorMl !== null && c.mgPorMl > 0) {
+        var mgPorGota = c.mgPorMl / LIMITES.gotasPorMl;
+        if (mgPorGota > 0) {
+          medidas.push({
+            tipo: via === 'vapeo' ? 'ml' : 'gotas',
+            texto: listaConc[k],
+            porcentaje: c.porcentaje,
+            mgPorMl: c.mgPorMl,
+            porGota: mgPorGota,
+            porToma: dosisPorToma / mgPorGota,
+            totales: totalDiario / mgPorGota,
+            mlToma: dosisPorToma / c.mgPorMl,
+            mlDia: totalDiario / c.mgPorMl
+          });
+        }
+      } else if (c.mgPorPorcion !== null && c.mgPorPorcion > 0) {
+        medidas.push({
+          tipo: 'porcion',
+          texto: listaConc[k],
+          mgPorPorcion: c.mgPorPorcion,
+          porToma: dosisPorToma / c.mgPorPorcion,
+          totales: totalDiario / c.mgPorPorcion
+        });
+      }
+    }
+
+    return {
+      ok: true,
+      entrada: {
+        edad: edad, peso: peso, via: via, condicion: condicion,
+        gravedad: gravedad, objetivo: objetivo, tomas: tomas,
+        experiencia: entrada.experiencia || 'habitual',
+        espectro: entrada.espectro || 'desconocido',
+        cliente: entrada.cliente || '',
+        interacciones: entrada.interacciones || []
+      },
+      objetivo: obj,
+      infoVia: infoVia,
+      reparto: reparto,
+      intervaloH: INTERVALOS[objetivo + '-' + tomas] || 0,
+      mgPorKg: mgPorKg,
+      ajustado: ajustado,
+      dosisDiaria: totalDiario,
+      tomas: tomas,
+      dosisPorToma: dosisPorToma,
+      factorInicio: factorInicio,
+      diasRampa: exp.dias,
+      inicioDiaria: inicioDiaria,
+      inicioPorToma: inicioPorToma,
+      titula: factorInicio < 1,
+      conc: conc,
+      medidas: medidas,
+      adiMg: Math.round(peso * LIMITES.adiMgPorKg * 10) / 10,
+      umbralInteraccionMg: Math.min(LIMITES.interaccionMgReferencia, peso * LIMITES.interaccionMgPorKg)
+    };
+  }
+
+  /* ============================================================
+     CAPA 3 · RENDER
+     ============================================================ */
+
+  /* Envuelve un término para que se pueda desplegar su definición.
+     Se usa <button> para que funcione con teclado y en pantalla táctil. */
+  function term(id, texto) {
+    if (!GLOSARIO.hasOwnProperty(id)) return texto;
+    return '<button type="button" class="term" data-term="' + id +
+           '" aria-expanded="false">' + texto + '</button>';
+  }
+
+  function fila(k, v) {
+    return '<div class="info-row"><span class="k">' + k + '</span>' +
+           '<span class="v">' + v + '</span></div>';
+  }
+
+  function nombreTomas(n) {
+    return n === 1 ? 'una toma' : (n === 3 ? 'tres tomas' : 'dos tomas');
+  }
+
+  /* «🌅 Mañana» → «mañana». El emoji es decorativo; en una frase sobra. */
+  function sinEmoji(t) {
+    return String(t).replace(/^[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/, '').toLowerCase();
+  }
+
+  function unirLista(lista) {
+    if (!lista.length) return '';
+    if (lista.length === 1) return lista[0];
+    return lista.slice(0, -1).join(', ') + ' y ' + lista[lista.length - 1];
+  }
+
+  /* Una sola fuente para la nota del horario: la usan la tarjeta y el plan
+     exportado. Si se escribiera dos veces, acabarían diciendo cosas distintas. */
+  function notaHorario(res) {
+    var nombres = [];
+    for (var t = 0; t < res.reparto.length; t++) nombres.push(sinEmoji(res.reparto[t]));
+
+    /* El reparto se describe con el número de tomas que de verdad hay: antes
+       decía «dos tomas» aunque se hubieran elegido tres. */
+    var nota = (res.tomas === 1)
+      ? 'Una sola toma: ' + unirLista(nombres) + '. ' + res.objetivo.nota
+      : 'Reparto en ' + nombreTomas(res.tomas) + ': ' + unirLista(nombres) + '. ' + res.objetivo.nota;
+
+    if (res.tomas >= 2 && res.infoVia && res.intervaloH > 0) {
+      var dur = res.infoVia.durMinH + '–' + res.infoVia.durMaxH + ' h';
+      if (res.infoVia.durMaxH >= res.intervaloH) {
+        nota += ' Tomas separadas unas ' + res.intervaloH + ' h, dentro de lo que dura el efecto (' + dur + ').';
+      } else {
+        nota += ' Tomas separadas unas ' + res.intervaloH + ' h, pero el efecto dura ' + dur +
+                ': entre una y otra queda un hueco y la cobertura no es continua.';
+      }
+    }
+    return nota;
+  }
+
+  function htmlHorario(res) {
+    var items = '';
+    for (var i = 0; i < res.reparto.length; i++) {
+      items += '<div class="dose-item"><div class="label">' + res.reparto[i] + '</div>' +
+               '<div class="value">' + res.dosisPorToma.toFixed(1) + ' mg</div></div>';
+    }
+    return items + '<p class="schedule-note">' + notaHorario(res) + '</p>';
+  }
+
+  function fmtMl(v) { return (v < 0.1 ? v.toFixed(3) : v.toFixed(2)) + ' ml'; }
+
+  /* 5 en vez de 5.0: la etiqueta se lee, no se calcula. */
+  function numeroCorto(n) {
+    return Math.abs(n - Math.round(n)) < 0.05 ? String(Math.round(n)) : n.toFixed(1);
+  }
+
+  function etiquetaMedida(m) {
+    if (m.tipo === 'porcion') return numeroCorto(m.mgPorPorcion) + ' mg/porción';
+    var cabecera = (m.porcentaje !== null && m.porcentaje !== undefined)
+      ? numeroCorto(m.porcentaje) + ' %'
+      : String(m.texto);
+    return cabecera + ' (' + numeroCorto(m.mgPorMl) + ' mg/ml)';
+  }
+
+  function htmlDetalles(res) {
+    var h = fila(term('mg-kg', 'Base aplicada'), res.mgPorKg.toFixed(2) + ' mg/kg/día' +
+              (res.ajustado ? ' (ajustada al rango publicado)' : ''));
+
+    var medidas = res.medidas || [];
+    if (!medidas.length) {
+      h += '<p class="hint">' + (
+        (res.entrada.via === 'comida' || res.entrada.via === 'infusion')
+          ? 'Introduce los mg de CBD por porción.'
+          : 'Introduce la concentración en % o mg/ml para calcular las gotas.'
+      ) + '</p>';
+      return h;
+    }
+
+    var filas = '', notas = [];
+
+    for (var i = 0; i < medidas.length; i++) {
+      var m = medidas[i];
+      var quien = etiquetaMedida(m);
+      var toma, dia;
+
+      if (m.tipo === 'gotas') {
+        toma = m.porToma.toFixed(1) + ' gotas';
+        dia = m.totales.toFixed(1) + ' gotas';
+        if (m.porToma < 0.5) {
+          notas.push('Con ' + quien + ' hay menos de media gota por toma: no se puede medir con precisión.');
+        } else if (m.totales > 40) {
+          notas.push('Con ' + quien + ' necesitarías ' + m.totales.toFixed(1) +
+                     ' gotas al día. Un aceite más concentrado lo hace manejable.');
+        }
+      } else if (m.tipo === 'ml') {
+        toma = fmtMl(m.mlToma);
+        dia = fmtMl(m.mlDia);
+        if (m.mlToma < 0.02) {
+          notas.push('Con ' + quien + ' serían ' + fmtMl(m.mlToma) +
+                     ' por toma, imposible de medir con precisión.');
+        }
+      } else {
+        toma = m.porToma.toFixed(2) + ' porciones';
+        dia = m.totales.toFixed(2) + ' porciones';
+        if (m.porToma < 1) {
+          notas.push('Con ' + quien + ' cada toma es menos de una porción: parte la porción.');
+        } else if (m.totales > 6) {
+          notas.push('Con ' + quien + ' necesitarías ' + m.totales.toFixed(1) +
+                     ' porciones al día. Un producto más concentrado lo hace manejable.');
+        }
+      }
+
+      filas += '<tr><td class="med-conc">' + escaparHtml(quien) + '</td>' +
+               '<td>' + toma + '</td><td>' + dia + '</td></tr>';
+    }
+
+    h += '<div class="medidas-envoltura"><table class="medidas-tabla">' +
+         '<caption class="sr-only">Dosis según la concentración del producto</caption>' +
+         '<thead><tr><th>Concentración</th><th>Por toma</th><th>Al día</th></tr></thead>' +
+         '<tbody>' + filas + '</tbody></table></div>';
+
+    for (var j = 0; j < notas.length; j++) {
+      h += '<p class="hint">' + escaparHtml(notas[j]) + '</p>';
+    }
+
+    if (res.entrada.via === 'vapeo') {
+      h += '<div class="alert alert-warning alert-inline">💨 En vapeo, las "caladas" ' +
+           'dependen del dispositivo y del destilado. Usa la dosis en mg como referencia.</div>';
+    }
+
+    return h;
+  }
+
+  function htmlViaGuia(res) {
+    var info = VIA_INFO[res.entrada.via];
+    if (!info) return '';
+
+    return '<div class="via-guide">' +
+      '<div class="vg-head"><span class="vg-name">' + info.nombre + '</span>' +
+      '<span class="vg-sub">qué esperar con esta vía</span></div>' +
+      '<div class="vg-grid">' +
+        '<div class="vg-item"><span class="vg-k">Inicio</span>' +
+        '<span class="vg-v">' + info.inicio + '</span></div>' +
+        '<div class="vg-item"><span class="vg-k">Máximo</span>' +
+        '<span class="vg-v">' + info.pico + '</span></div>' +
+        '<div class="vg-item"><span class="vg-k">Duración</span>' +
+        '<span class="vg-v">' + info.duracion + '</span></div>' +
+      '</div>' +
+      '<p class="vg-note"><strong>' + term('biodisponibilidad', 'Aprovechamiento') + ':</strong> ' +
+      info.aprovechamiento + '. ' +
+      info.nota.replace('efecto de primer paso', term('primer-paso', 'efecto de primer paso')) +
+      '</p>' +
+      '<p class="vg-caveat">' + info.matiz + '</p>' +
+      '</div>';
+  }
+
+  /* Las interacciones van primero: es el riesgo que más pesa y el único que
+     puede desaconsejar el producto por completo. */
+  function htmlAlertaInteracciones(res) {
+    var sel = res.entrada.interacciones || [];
+    if (!sel.length) return '';
+
+    var altos = [], prec = [], reduce = [];
+    for (var i = 0; i < sel.length; i++) {
+      if (sel[i].nivel === 'alto') altos.push(sel[i]);
+      else if (sel[i].nivel === 'precaucion') prec.push(sel[i].grupo);
+      else reduce.push(sel[i].grupo);
+    }
+
+    var out = '';
+    if (altos.length) {
+      var detalle = '';
+      for (var k = 0; k < altos.length; k++) {
+        detalle += '<li><strong>' + altos[k].grupo + '</strong> (' + altos[k].ej + '): ' +
+                   altos[k].riesgo + '.</li>';
+      }
+      out += '<div class="alert alert-danger">🚨 <strong>Interacción de riesgo alto</strong> con ' +
+        'la medicación que has marcado:<ul class="alert-list">' + detalle + '</ul>' +
+        '<strong>No empieces con CBD sin hablarlo antes con tu médico o farmacéutico.</strong></div>';
+    }
+    if (prec.length) {
+      out += '<div class="alert alert-warning">💊 <strong>Precaución:</strong> ' + prec.join(', ') +
+        '. La interacción está documentada y suele manejarse ajustando la dosis o vigilando, pero ' +
+        'conviene comentarlo antes de empezar.</div>';
+    }
+    if (reduce.length) {
+      out += '<div class="alert alert-warning">📉 <strong>Puede reducir el efecto del CBD:</strong> ' +
+        reduce.join(', ') + '. Aceleran su eliminación, así que la dosis calculada podría quedarse ' +
+        'corta y el efecto no aparecer.</div>';
+    }
+    return out;
+  }
+
+  /* F11 · Qué producto es y qué implica. No ajusta la dosis: la evidencia del
+     «efecto séquito» no permite cuantificar cuánto cambia, y aplicar un factor
+     inventado sería peor que no aplicarlo. Fuente: docs/GUIA-CBD-2026.md §1.2. */
+  function htmlEspectro(res) {
+    var tipo = (res.entrada && res.entrada.espectro) || 'desconocido';
+
+    if (tipo === 'completo') {
+      return '<div class="alert alert-warning">🌿 <strong>Espectro completo: lleva THC.</strong> ' +
+        'Aunque sea un 0,2–0,3 % en peso, con uso repetido puede acumularse y dar positivo en ' +
+        'controles de trabajo o conducción. No es apto para menores ni para quien no quiera THC. ' +
+        'Pide el certificado de análisis (COA) con el contenido real.</div>';
+    }
+
+    var texto;
+    if (tipo === 'aislado') {
+      texto = '<strong>Aislado: solo CBD</strong> (&gt;98 %). Dosis conocida y sin THC. ' +
+        'A cambio pierdes el resto de cannabinoides y terpenos, y el «efecto séquito» no está ' +
+        'demostrado en ensayos clínicos: no pagues más por él sin evidencia.';
+    } else if (tipo === 'amplio') {
+      texto = '<strong>Espectro amplio: sin THC</strong> (eliminado o indetectable). Menos riesgo ' +
+        'en controles, aunque el proceso puede alterar otros compuestos y las etiquetas «sin THC» ' +
+        'no siempre se verifican. Pide el COA.';
+    } else {
+      texto = '<strong>No sabes qué producto es.</strong> La etiqueta debería decir aislado, ' +
+        'espectro amplio o espectro completo. Si no lo dice, pide el certificado de análisis ' +
+        '(COA): sin él no sabes cuánto CBD ni cuánto THC llevas.';
+    }
+    return '<div class="espectro">' + texto + '</div>';
+  }
+
+  /* F09 · De dónde se parte y cuándo se sube. Solo se dibuja la rampa cuando
+     de verdad se empieza por debajo del objetivo. */
+  function htmlTitulacion(res) {
+    if (!res.titula) {
+      return '<div class="titula titula-ok">✅ <strong>Sin rampa de inicio.</strong> ' +
+             'Puedes empezar directamente en la dosis calculada.</div>';
+    }
+
+    var inicio = res.inicioPorToma.toFixed(1);
+    var fin = res.dosisPorToma.toFixed(1);
+    var dias = res.diasRampa;
+
+    return '<div class="titula">' +
+      '<h4>🔻 Plan de subida</h4>' +
+      '<ol class="titula-lista">' +
+        '<li><strong>Días 1–' + dias + ':</strong> ' + res.inicioDiaria.toFixed(1) + ' mg/día ' +
+          '<span class="titula-meta">(' + inicio + ' mg por toma)</span></li>' +
+        '<li><strong>Desde el día ' + (dias + 1) + ':</strong> ' + res.dosisDiaria.toFixed(1) +
+          ' mg/día <span class="titula-meta">(' + fin + ' mg por toma · el objetivo)</span></li>' +
+      '</ol>' +
+      '<p class="hint">Sube solo si no tienes molestias. Si aparece somnolencia, mareo o náuseas, ' +
+      'vuelve a la dosis anterior y consúltalo. La cadencia semanal viene del etiquetado de ' +
+      'Epidiolex; el punto de partida es una convención de práctica, no un resultado de ensayo ' +
+      'con productos de venta libre.</p>' +
+    '</div>';
+  }
+
+  function htmlAlertas(res) {
+    var a = htmlAlertaInteracciones(res);
+    var e = res.entrada;
+
+    if (e.edad < 18) {
+      a += '<div class="alert alert-danger">🔞 <strong>Menor de edad.</strong> La FSA ' +
+           'desaconseja el CBD en menores de 18 años salvo indicación médica y no establece ' +
+           'una dosis de referencia. La cifra de arriba es solo aritmética: no la uses para ' +
+           'dosificar a un menor.</div>';
+    }
+
+    /* El umbral de 70 mg (1 mg/kg/día) sí es un aviso: es la dosis más baja en
+       la que se observaron interacciones. La ADI de la FSA no se trata aquí:
+       es un límite de consumo alimentario continuado que toda pauta
+       terapéutica supera, así que vive como referencia fija bajo la cifra. */
+    if (res.dosisDiaria > res.umbralInteraccionMg) {
+      var cond = res.entrada.condicion;
+      var altoEsperable = INDICACIONES_DOSIS_ALTA.hasOwnProperty(cond);
+      var nombre = NOMBRE_CONDICION[cond] || 'esta indicación';
+
+      a += '<div class="alert alert-warning">⚠️ La dosis calculada (' + res.dosisDiaria.toFixed(1) +
+           ' mg/día) supera el ' + term('umbral', 'umbral de referencia') +
+           ' para interacciones medicamentosas (' +
+           res.umbralInteraccionMg.toFixed(0) + ' mg/día, equivalente a 1 mg/kg/día). ' +
+           (altoEsperable
+             ? 'En ' + nombre + ' es habitual necesitar dosis de este orden, y por eso mismo la ' +
+               'supervisión médica deja de ser opcional.'
+             : 'Para ' + nombre + ' es una dosis alta: revisa con tu médico si necesitas llegar ' +
+               'ahí antes de subir más.') +
+           ' A partir de ese umbral se han observado interacciones con algunos fármacos en ' +
+           'estudios en humanos.</div>';
+    }
+
+    if (e.condicion === 'epilepsia') {
+      a += '<div class="alert alert-warning">🧠 La epilepsia refractaria se trata con CBD de ' +
+           'prescripción (Epidiolex), con dosis de 5–20 mg/kg/día y control médico estricto. ' +
+           'Esta calculadora no sustituye ese ajuste.</div>';
+    }
+
+    if (!a) {
+      a = '<div class="alert alert-inline alert-ok">✅ Por debajo del ' +
+          term('umbral', 'umbral de interacciones') + ' (' +
+          res.umbralInteraccionMg.toFixed(0) + ' mg/día) y sin medicación marcada. Aun así, ' +
+          'empieza bajo y sube despacio: la dosis que te funciona puede ser menor que esta.</div>';
+    }
+    return a;
+  }
+
+  /* ---------- HISTORIAL (F04) ---------- */
+
+  function dosDigitos(n) { return (n < 10 ? '0' : '') + n; }
+
+  function fechaCorta(ms) {
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return '—';
+    return dosDigitos(d.getDate()) + '/' + dosDigitos(d.getMonth() + 1) +
+           ' · ' + dosDigitos(d.getHours()) + ':' + dosDigitos(d.getMinutes());
+  }
+
+  function numero(valor, decimales) {
+    var n = Number(valor);
+    return isFinite(n) ? n.toFixed(decimales) : '—';
+  }
+
+  /* Los identificadores vienen de un JSON que puede haber importado el usuario:
+     solo se aceptan caracteres inocuos para poder usarlos en un atributo. */
+  function idSeguro(id) {
+    return String(id).replace(/[^A-Za-z0-9_-]/g, '');
+  }
+
+  /* La etiqueta se lee del propio <select> en lugar de un mapa duplicado: si
+     mañana se renombra una opción, el historial la sigue sin tocar nada. */
+  function etiquetaOpcion(selectId, valor) {
+    var sel = el(selectId);
+    if (!sel || !sel.options) return '—';
+    for (var i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === String(valor)) return sel.options[i].textContent.trim();
+    }
+    return '—';
+  }
+
+  function etiquetaCondicion(id) {
+    return etiquetaOpcion('condicion', id).split(' / ')[0].split(' (')[0];
+  }
+
+  function etiquetaVia(via) {
+    var info = VIA_INFO[via];
+    return info ? String(info.nombre).split(' · ')[0] : '—';
+  }
+
+  function htmlHistorialItem(e) {
+    var sal = e.salida || {};
+    var ent = e.entrada || {};
+    var id = idSeguro(e.id);
+    var cuando = fechaCorta(e.t);
+    var tomas = Number(sal.tomas);
+    var resumen = (isFinite(tomas) ? tomas : '—') + ' ' + (tomas === 1 ? 'toma' : 'tomas') +
+                  ' · ' + numero(sal.dosisDiaria, 1) + ' mg/día';
+    var contexto = numero(ent.peso, 0) + ' kg · ' + etiquetaVia(ent.via) + ' · ' +
+                   etiquetaCondicion(ent.condicion);
+
+    var cliente = (e.entrada && e.entrada.cliente)
+      ? '<span class="hist-cliente">👤 ' + escaparHtml(e.entrada.cliente) + '</span>'
+      : '';
+
+    return '<li class="hist-item" data-id="' + id + '">' +
+      '<div class="hist-main">' + cliente +
+        '<span class="hist-cifra">' + numero(sal.dosisPorToma, 1) + ' mg por toma</span>' +
+        '<span class="hist-meta">' + resumen + '</span>' +
+        '<span class="hist-meta">' + contexto + '</span>' +
+      '</div>' +
+      '<span class="hist-cuando">' + cuando + '</span>' +
+      '<button type="button" class="hist-rep" data-rep="' + id + '" ' +
+        'aria-label="Reproducir en la calculadora el cálculo de ' + cuando + '">↺</button>' +
+      '<button type="button" class="hist-del" data-del="' + id + '" ' +
+        'aria-label="Borrar el cálculo de ' + cuando + ', ' + numero(sal.dosisPorToma, 1) +
+        ' mg por toma">✕</button>' +
+      '<span class="hist-confirm">' +
+        '<button type="button" class="hist-si" data-del-si="' + id + '">Borrar</button>' +
+        '<button type="button" class="hist-no" data-del-no="1">Cancelar</button>' +
+      '</span>' +
+    '</li>';
+  }
+
+  function renderHistorial() {
+    var bloque = el('historial');
+    var lista = el('histLista');
+    var estado = el('histEstado');
+    if (!bloque || !lista) return;
+
+    var entradas = historialVisible().slice().reverse();   /* lo último, arriba */
+    var n = entradas.length;
+    if (estado) estado.textContent = n === 1 ? '1 cálculo' : n + ' cálculos';
+
+    /* En mostrador no se guarda nada: prometer «se conservan 50» sería mentir. */
+    var nota = el('histNota');
+    var ayuda = el('histAyuda');
+    if (nota) {
+      nota.textContent = esEfimero()
+        ? 'Modo mostrador: este historial vive solo en esta pestaña y desaparece al cerrarla.'
+        : 'Se conservan los últimos 50 cálculos. No se envía nada a ninguna parte.';
+    }
+    if (ayuda) {
+      ayuda.textContent = esEfimero()
+        ? 'Los cálculos de esta sesión no se guardan en ninguna parte. Puedes borrarlos uno a uno.'
+        : 'Cada cálculo se guarda en este navegador y solo para ti. Puedes borrar cualquier ' +
+          'línea sin tocar las demás; pedirá confirmación antes.';
+    }
+
+    if (!n) {
+      lista.innerHTML = '';
+      bloque.classList.add('is-hidden');
+      return;
+    }
+    lista.innerHTML = entradas.map(htmlHistorialItem).join('');
+    bloque.classList.remove('is-hidden');
+  }
+
+  /* F04b · Reproducir: devuelve una entrada al formulario y recalcula. Es la
+     forma de «volver a aquel cálculo» sin teclearlo otra vez. */
+  function escribirCampo(id, valor) {
+    var n = el(id);
+    if (!n) return;
+    n.value = valor;
+    n.dispatchEvent(new window.Event('change', { bubbles: true }));
+  }
+
+  function marcarInteracciones(lista) {
+    var marcados = {};
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i] && lista[i].id) marcados[lista[i].id] = true;
+    }
+
+    var grid = el('iaGrid');
+    if (!grid) return;
+    var cajas = grid.querySelectorAll('input[type="checkbox"]');
+    for (var j = 0; j < cajas.length; j++) {
+      var quiere = !!marcados[cajas[j].getAttribute('data-id')];
+      if (cajas[j].checked !== quiere) {
+        cajas[j].checked = quiere;
+        cajas[j].dispatchEvent(new window.Event('change', { bubbles: true }));
+      }
+    }
+  }
+
+  function concentracionesDeEntrada(salida) {
+    if (salida.medidas && salida.medidas.length) {
+      return salida.medidas.map(function (m) { return m.texto; });
+    }
+    if (!salida.conc) return [];
+    if (salida.conc.porcentaje !== null && salida.conc.porcentaje !== undefined) {
+      return [String(salida.conc.porcentaje) + '%'];
+    }
+    if (salida.conc.mgPorPorcion) return [String(salida.conc.mgPorPorcion)];
+    return [];
+  }
+
+  function reproducirEntrada(e) {
+    var d = e.entrada || {};
+    var salida = e.salida || {};
+
+    /* La vía va primero: cambiarla vacía la concentración si el formato no
+       encaja, así que la concentración se escribe al final. */
+    if (d.via) escribirCampo('via', d.via);
+    escribirCampo('edad', d.edad);
+    escribirCampo('peso', d.peso);
+    escribirCampo('condicion', d.condicion);
+    escribirCampo('gravedad', d.gravedad);
+
+    var objetivo = d.objetivo;
+    /* Antes de v0036 «mantenimiento» era el reparto de dos tomas; hoy ese id
+       significa tres. Se traduce para que la repetición dé lo que se ve. */
+    if (e.motor < 2 && objetivo === 'mantenimiento') objetivo = 'manana_noche';
+    escribirCampo('objetivo', objetivo);
+
+    if (d.experiencia) escribirCampo('experiencia', d.experiencia);
+    if (d.espectro) escribirCampo('espectro', d.espectro);
+
+    escribirCampo('concentracion', concentracionesDeEntrada(salida).join(', '));
+    marcarInteracciones(d.interacciones || []);
+
+    calcular();
+  }
+
+  function initHistorial() {
+    var lista = el('histLista');
+    if (!lista) return;
+
+    /* Delegación: las filas se rehacen enteras en cada render. */
+    lista.addEventListener('click', function (ev) {
+      var boton = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!boton) return;
+      var fila = boton.closest('.hist-item');
+
+      if (boton.hasAttribute('data-rep')) {
+        var idRep = boton.getAttribute('data-rep');
+        var listaRep = historialVisible();
+        for (var r = 0; r < listaRep.length; r++) {
+          if (listaRep[r].id === idRep) {
+            reproducirEntrada(listaRep[r]);
+            setDebug('↺ Cálculo devuelto a la calculadora.', true);
+            break;
+          }
+        }
+        return;
+      }
+
+      if (boton.hasAttribute('data-del')) {
+        var abierta = lista.querySelector('.hist-item.is-confirming');
+        if (abierta && abierta !== fila) abierta.classList.remove('is-confirming');
+        if (fila) fila.classList.add('is-confirming');
+        return;
+      }
+      if (boton.hasAttribute('data-del-si')) {
+        /* Al borrar, la fila desaparece con el botón que tenía el foco: sin
+           recolocarlo, el teclado vuelve al principio del documento. */
+        var filas = lista.querySelectorAll('.hist-item');
+        var indice = Array.prototype.indexOf.call(filas, fila);
+
+        historialBorrar(boton.getAttribute('data-del-si'));
+        renderHistorial();
+        setDebug('🗑️ Entrada borrada del historial.', true);
+
+        var quedan = lista.querySelectorAll('.hist-item');
+        var destino = null;
+        if (quedan.length) {
+          var siguiente = quedan[Math.min(indice < 0 ? 0 : indice, quedan.length - 1)];
+          destino = siguiente.querySelector('.hist-del');
+        } else {
+          var bloque = el('historial');
+          destino = bloque ? bloque.querySelector('summary') : null;
+        }
+        if (destino && destino.focus) destino.focus();
+        return;
+      }
+      if (boton.hasAttribute('data-del-no') && fila) {
+        fila.classList.remove('is-confirming');
+      }
+    });
+
+    /* Escape cancela la confirmación pendiente, sin cerrar nada más. */
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      var abierta = lista.querySelector('.hist-item.is-confirming');
+      if (abierta) abierta.classList.remove('is-confirming');
+    });
+  }
+
+  /* ---------- EXPORTAR EL PLAN (F06) ---------- */
+
+  var planUltimo = '';
+
+  /* Rellena con puntos hasta una columna fija: con fuente monoespaciada las
+     cifras quedan alineadas y el plan se lee mejor impreso o pegado. */
+  /* El ancho de la columna sale de la etiqueta más larga, no de un número
+     elegido a ojo: si mañana se añade una etiqueta, la tabla sigue alineada. */
+  var ETIQUETAS_PLAN = ['Edad', 'Peso', 'Vía', 'Condición', 'Intensidad', 'Objetivo',
+    'Dosis por toma', 'Tomas al día', 'Dosis diaria', 'Concentración', 'Gotas por toma',
+    'Gotas al día', 'CBD por porción', 'Porciones al día', 'Base aplicada',
+    'ADI de la FSA', 'Umbral de interacciones'];
+  var ANCHO_PLAN = (function () {
+    var max = 0;
+    for (var i = 0; i < ETIQUETAS_PLAN.length; i++) {
+      if (ETIQUETAS_PLAN[i].length > max) max = ETIQUETAS_PLAN[i].length;
+    }
+    return 2 + max + 1 + 5;   /* sangría + etiqueta + espacio + 5 puntos mínimo */
+  })();
+
+  function campoPlan(etiqueta, valor) {
+    var linea = '  ' + etiqueta + ' ';
+    while (linea.length < ANCHO_PLAN) linea += '.';
+    return linea + ' ' + valor;
+  }
+
+  function primeraMayuscula(t) {
+    t = String(t);
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function fechaHoraLarga(ms) {
+    var d = new Date(ms);
+    if (isNaN(d.getTime())) return '—';
+    return dosDigitos(d.getDate()) + '/' + dosDigitos(d.getMonth() + 1) + '/' +
+           d.getFullYear() + ' · ' + dosDigitos(d.getHours()) + ':' + dosDigitos(d.getMinutes());
+  }
+
+  function envolver(texto, ancho, sangria) {
+    sangria = sangria || '';
+    /* Se corta por espacio normal, no por \s: \s incluye el espacio duro
+       (\u00A0), que está ahí justo para que «50 mg/día» no se parta. */
+    var palabras = String(texto).split(/[ \t\n\r\f\v]+/);
+    var salida = [];
+    var linea = sangria;
+    for (var i = 0; i < palabras.length; i++) {
+      var p = palabras[i];
+      if (!p) continue;
+      if (linea !== sangria && linea.length + 1 + p.length > ancho) {
+        salida.push(linea);
+        linea = sangria + p;
+      } else {
+        linea += (linea === sangria ? '' : ' ') + p;
+      }
+    }
+    if (linea !== sangria) salida.push(linea);
+    return salida.join('\n');
+  }
+
+  function vinetaPlan(texto) {
+    var lineas = envolver(texto, 74, '  ').split('\n');
+    lineas[0] = '  · ' + lineas[0].slice(2);
+    return lineas.join('\n');
+  }
+
+  function avisosPlan(res) {
+    var e = res.entrada;
+    var avisos = [];
+
+    if (e.edad < 18) {
+      avisos.push('Menor de 18 años: la FSA no fija dosis de referencia para menores. Esta ' +
+                  'cifra es aritmética y no debe usarse para dosificar.');
+    }
+    if (res.dosisDiaria > res.umbralInteraccionMg) {
+      avisos.push('La dosis diaria (' + res.dosisDiaria.toFixed(1) + '\u00A0mg) supera el umbral ' +
+                  'de interacciones (' + res.umbralInteraccionMg.toFixed(0) + '\u00A0mg/día).');
+    }
+    if (e.espectro === 'completo') {
+      avisos.push('Espectro completo: contiene THC. Puede dar positivo en controles y no es ' +
+                  'apto para menores.');
+    }
+    if (e.condicion === 'epilepsia') {
+      avisos.push('Epilepsia refractaria: se trata con CBD de prescripción y control médico ' +
+                  'estricto. Esta pauta no sustituye ese ajuste.');
+    }
+
+    var sel = e.interacciones || [];
+    var altos = [], otros = [];
+    for (var i = 0; i < sel.length; i++) {
+      if (!sel[i]) continue;
+      if (sel[i].nivel === 'alto') altos.push(sel[i].grupo);
+      else otros.push(sel[i].grupo);
+    }
+    if (altos.length) {
+      avisos.push('Riesgo alto de interacción con: ' + altos.join(', ') +
+                  '. No empieces con CBD sin hablarlo antes con tu médico.');
+    }
+    if (otros.length) {
+      avisos.push('Conviene comentar antes con el médico o farmacéutico: ' + otros.join(', ') + '.');
+    }
+
+    if (!avisos.length) {
+      avisos.push('Sin medicación marcada y por debajo del umbral de interacciones.');
+    }
+    return avisos;
+  }
+
+  function incluirGuia() {
+    var c = el('planIncluirGuia');
+    return !!(c && c.checked);
+  }
+
+  /* La hoja informativa es la misma guía de la Ayuda, clonada y sin
+     interactividad. Una sola fuente: si se corrige la guía, la hoja cambia. */
+  function htmlGuiaImpreso() {
+    var fuente = document.querySelector('#helpModal .modal-body');
+    if (!fuente) return '';
+
+    var clon = fuente.cloneNode(true);
+    var conId = clon.querySelectorAll('[id]');
+    for (var i = 0; i < conId.length; i++) conId[i].removeAttribute('id');
+    clon.removeAttribute('tabindex');
+    clon.removeAttribute('aria-label');
+
+    /* El glosario de pantalla es una lista de definiciones: término en una
+       línea y definición debajo. En papel eso gasta el doble de líneas, así que
+       se aplasta a «TÉRMINO: definición». Solo aquí; la Ayuda no cambia. */
+    var listas = clon.querySelectorAll('dl.glosario');
+    for (var d = 0; d < listas.length; d++) {
+      var dl = listas[d];
+      var piezas = [], termino = null;
+      var nodosDl = Array.prototype.slice.call(dl.children);
+      for (var n = 0; n < nodosDl.length; n++) {
+        if (nodosDl[n].tagName === 'DT') {
+          termino = nodosDl[n].textContent;
+        } else if (nodosDl[n].tagName === 'DD') {
+          piezas.push('<p class="doc-def"><strong>' + escaparHtml(termino || '') + '</strong>: ' +
+                      nodosDl[n].innerHTML + '</p>');
+          termino = null;
+        }
+      }
+      var aplastado = document.createElement('div');
+      aplastado.className = 'doc-glosario';
+      aplastado.innerHTML = piezas.join('');
+      dl.parentNode.replaceChild(aplastado, dl);
+    }
+
+    /* Se agrupa cada sección (h3 + lo que le sigue) en un bloque que no se
+       parte: así cada página de la guía empieza con una sección completa. */
+    var hijos = Array.prototype.slice.call(clon.children);
+    var cuerpo = '', abierto = false;
+    for (var j = 0; j < hijos.length; j++) {
+      var nodo = hijos[j];
+      if (nodo.tagName === 'H3' || !abierto) {
+        if (abierto) cuerpo += '</div>';
+        cuerpo += '<div class="doc-cap">';
+        abierto = true;
+      }
+      cuerpo += nodo.outerHTML;
+    }
+    if (abierto) cuerpo += '</div>';
+
+    return '<section class="doc-guia">' +
+      '<h2 class="doc-guia-title">Sobre el CBD</h2>' + cuerpo + '</section>';
+  }
+
+  /* La hoja impresa: mismo cálculo, presentación de documento. Se genera
+     aparte del texto porque el texto es para copiar y pegar, y el papel para
+     leer. Todo con colores fijos: en papel no hay tema oscuro. */
+  function htmlPlanImpreso(res) {
+    if (!res || !res.ok) return '';
+    var e = res.entrada;
+    var h = '';
+
+    h += '<div class="doc-head">' +
+      '<div class="doc-brand">🌿 Calculadora de CBD</div>' +
+      '<div class="doc-meta">Plan orientativo · ' + fechaHoraLarga(Date.now()) + ' · ' +
+      APP_VERSION + '</div></div>';
+
+    h += '<div class="doc-cifra"><span class="doc-num">' + res.dosisDiaria.toFixed(1) + '</span>' +
+      '<span class="doc-unit">mg de CBD al día</span></div>';
+    h += '<p class="doc-sub">' + (res.tomas === 1
+      ? 'En una sola toma.'
+      : 'En ' + res.tomas + ' tomas de ' + res.dosisPorToma.toFixed(1) + ' mg.') + '</p>';
+
+    if (e.cliente) {
+      h += '<p class="doc-para">Para: <strong>' + escaparHtml(e.cliente) + '</strong></p>';
+    }
+
+    h += '<h2>Pauta</h2><div class="doc-tomas">';
+    for (var i = 0; i < res.reparto.length; i++) {
+      h += '<div class="doc-toma"><span>' + escaparHtml(primeraMayuscula(sinEmoji(res.reparto[i]))) +
+           '</span><strong>' + res.dosisPorToma.toFixed(1) + ' mg</strong></div>';
+    }
+    h += '</div>';
+
+    h += '<h2>Cómo empezar</h2>';
+    if (res.titula) {
+      h += '<div class="doc-paso"><span>Días 1–' + res.diasRampa + '</span>' +
+        '<strong>' + res.inicioDiaria.toFixed(1) + ' mg/día</strong>' +
+        '<em>' + res.inicioPorToma.toFixed(1) + ' mg por toma</em></div>' +
+        '<div class="doc-paso"><span>Desde el día ' + (res.diasRampa + 1) + '</span>' +
+        '<strong>' + res.dosisDiaria.toFixed(1) + ' mg/día</strong>' +
+        '<em>' + res.dosisPorToma.toFixed(1) + ' mg por toma</em></div>' +
+        '<p class="doc-nota">Sube solo si no tienes molestias. Si aparece somnolencia, mareo o ' +
+        'náuseas, vuelve a la dosis anterior.</p>';
+    } else {
+      h += '<p class="doc-nota">Sin rampa: empiezas directamente en la dosis calculada.</p>';
+    }
+
+    var medidas = res.medidas || [];
+    if (medidas.length) {
+      h += '<h2>Cómo medirlo</h2>' +
+        '<table><thead><tr><th>Concentración</th><th>Por toma</th><th>Al día</th></tr></thead><tbody>';
+      for (var m = 0; m < medidas.length; m++) {
+        var x = medidas[m];
+        var toma, dia;
+        if (x.tipo === 'gotas') {
+          toma = x.porToma.toFixed(1) + ' gotas';
+          dia = x.totales.toFixed(1) + ' gotas';
+        } else if (x.tipo === 'ml') {
+          toma = fmtMl(x.mlToma);
+          dia = fmtMl(x.mlDia);
+        } else {
+          toma = x.porToma.toFixed(2) + ' porciones';
+          dia = x.totales.toFixed(2) + ' porciones';
+        }
+        h += '<tr><td>' + escaparHtml(etiquetaMedida(x)) + '</td><td>' + toma + '</td>' +
+             '<td>' + dia + '</td></tr>';
+      }
+      h += '</tbody></table>';
+    }
+
+    var filas = [
+      ['Edad', e.edad + ' años'],
+      ['Peso', e.peso + ' kg'],
+      ['Vía', res.infoVia.nombre],
+      ['Condición', primeraMayuscula(NOMBRE_CONDICION[e.condicion] || e.condicion)],
+      ['Intensidad', etiquetaOpcion('gravedad', e.gravedad)],
+      ['Objetivo', res.objetivo.nombre],
+      ['Producto', ETIQUETA_ESPECTRO[e.espectro] || ETIQUETA_ESPECTRO.desconocido]
+    ];
+    h += '<h2>Datos de partida</h2><table class="doc-datos"><tbody>';
+    for (var f = 0; f < filas.length; f++) {
+      h += '<tr><th>' + escaparHtml(filas[f][0]) + '</th><td>' +
+           escaparHtml(filas[f][1]) + '</td></tr>';
+    }
+    h += '</tbody></table>';
+
+    h += '<h2>Referencias</h2><table class="doc-datos"><tbody>' +
+      '<tr><th>Base aplicada</th><td>' + res.mgPorKg.toFixed(2) + ' mg/kg/día' +
+        (res.ajustado ? ' (ajustada al rango publicado)' : '') + '</td></tr>' +
+      '<tr><th>ADI de la FSA</th><td>' + res.adiMg.toFixed(1) +
+        ' mg/día · consumo continuado, no límite terapéutico</td></tr>' +
+      '<tr><th>Umbral de interacciones</th><td>' + res.umbralInteraccionMg.toFixed(0) +
+        ' mg/día · 1 mg/kg/día</td></tr>' +
+      '</tbody></table>';
+
+    var avisos = avisosPlan(res);
+    h += '<h2>Avisos</h2><ul>';
+    for (var a = 0; a < avisos.length; a++) h += '<li>' + escaparHtml(avisos[a]) + '</li>';
+    h += '</ul>';
+
+    /* Van siempre: sirven tanto a quien empieza como a quien repite, y no
+       estorban. Sin beneficios ni promesas: la hoja no es publicidad. En la UE
+       el CBD no puede anunciarse con propiedades terapéuticas. */
+    h += '<section class="doc-notas">' +
+      '<h2>Notas y precauciones</h2><ul>' +
+      '<li>El CBD no es un alérgeno frecuente, pero puede producir picor, sarpullido o ' +
+        'molestias digestivas. Si aparece algo así, suspende y consulta.</li>' +
+      '<li>Fuera del alcance de los niños. No está indicado en menores de 18 años salvo ' +
+        'indicación médica.</li>' +
+      '<li>No se recomienda en el embarazo ni durante la lactancia: faltan datos.</li>' +
+      '<li>Si notas somnolencia, no conduzcas ni manejes maquinaria.</li>' +
+      '<li>En la UE el CBD no está autorizado como medicamento salvo prescripción ' +
+        '(Epidyolex); como alimento está sujeto a la normativa de nuevos alimentos. Esta ' +
+        'hoja no es una receta ni publicidad.</li>' +
+      '</ul></section>';
+
+    if (incluirGuia()) h += htmlGuiaImpreso();
+
+    h += '<div class="doc-foot">Herramienta informativa: no diagnostica, no trata y no sustituye ' +
+      'a un profesional sanitario. Fuentes: FSA 2023 · etiquetado de Epidiolex · ANSM 2025 · ' +
+      'Guía CBD 2026. Generado con ' + APP_VERSION + '.</div>';
+
+    return h;
+  }
+
+  function textoMedidaPlan(m) {
+    if (m.tipo === 'gotas') {
+      return etiquetaMedida(m) + ': ' + m.porToma.toFixed(1) + ' gotas por toma · ' +
+             m.totales.toFixed(1) + ' al día';
+    }
+    if (m.tipo === 'ml') {
+      return etiquetaMedida(m) + ': ' + fmtMl(m.mlToma) + ' por toma · ' +
+             fmtMl(m.mlDia) + ' al día';
+    }
+    return etiquetaMedida(m) + ': ' + m.porToma.toFixed(2) + ' porciones por toma · ' +
+           m.totales.toFixed(2) + ' al día';
+  }
+
+  /* Puro: mismo resultado siempre para el mismo `res`. No toca el DOM. */
+  function textoPlan(res) {
+    if (!res || !res.ok) return '';
+    var e = res.entrada;
+    var dosis = res.dosisPorToma.toFixed(1);
+    var L = [];
+
+    L.push('PLAN ORIENTATIVO DE CBD');
+    L.push('Calculadora de CBD ' + APP_VERSION + ' · ' + fechaHoraLarga(Date.now()));
+    L.push('');
+
+    L.push('DATOS DE PARTIDA');
+    L.push(campoPlan('Edad', e.edad + ' años'));
+    L.push(campoPlan('Peso', e.peso + ' kg'));
+    L.push(campoPlan('Vía', res.infoVia.nombre));
+    L.push(campoPlan('Condición', primeraMayuscula(NOMBRE_CONDICION[e.condicion] || e.condicion)));
+    L.push(campoPlan('Intensidad', etiquetaOpcion('gravedad', e.gravedad)));
+    L.push(campoPlan('Objetivo', res.objetivo.nombre));
+    L.push(campoPlan('Producto', ETIQUETA_ESPECTRO[e.espectro] || ETIQUETA_ESPECTRO.desconocido));
+    if (e.cliente) L.push(campoPlan('Cliente', e.cliente));
+    L.push('');
+
+    L.push('PAUTA');
+    L.push(campoPlan('Dosis por toma', dosis + ' mg de CBD'));
+    L.push(campoPlan('Tomas al día', String(res.tomas)));
+    L.push(campoPlan('Dosis diaria', res.dosisDiaria.toFixed(1) + ' mg'));
+    L.push('');
+
+    L.push('HORARIO');
+    for (var i = 0; i < res.reparto.length; i++) {
+      L.push('  ' + res.reparto[i] + ' — ' + dosis + ' mg');
+    }
+    L.push('');
+    L.push(envolver(notaHorario(res), 74, '  '));
+    L.push('');
+
+    var medidas = res.medidas || [];
+    if (medidas.length) {
+      L.push('CÓMO MEDIRLO');
+      for (var j = 0; j < medidas.length; j++) {
+        L.push(vinetaPlan(textoMedidaPlan(medidas[j])));
+      }
+      L.push('');
+    }
+
+    L.push('REFERENCIAS');
+    L.push(campoPlan('Base aplicada', res.mgPorKg.toFixed(2) + ' mg/kg/día' +
+                     (res.ajustado ? ' (ajustada al rango publicado)' : '')));
+    L.push(campoPlan('ADI de la FSA', res.adiMg.toFixed(1) + ' mg/día'));
+    L.push(campoPlan('Umbral de interacciones', res.umbralInteraccionMg.toFixed(0) + ' mg/día'));
+    L.push('');
+    L.push(envolver('La ingesta diaria admisible de la FSA (0,15 mg/kg/día) es una referencia ' +
+      'de consumo continuado, no un límite terapéutico: casi cualquier pauta con efecto la ' +
+      'supera. El umbral de ' + res.umbralInteraccionMg.toFixed(0) + ' mg/día (1 mg/kg/día) es ' +
+      'la dosis más baja en la que se han observado interacciones con fármacos.', 74, '  '));
+    L.push('');
+
+    L.push('AVISOS');
+    var avisos = avisosPlan(res);
+    for (var k = 0; k < avisos.length; k++) L.push(vinetaPlan(avisos[k]));
+    L.push('');
+
+    L.push('CÓMO EMPEZAR');
+    if (res.titula) {
+      L.push(envolver('Días 1–' + res.diasRampa + ': ' + res.inicioDiaria.toFixed(1) + ' mg/día (' +
+        res.inicioPorToma.toFixed(1) + ' mg por toma). Desde el día ' + (res.diasRampa + 1) + ': ' +
+        res.dosisDiaria.toFixed(1) + ' mg/día (' + res.dosisPorToma.toFixed(1) + ' mg por toma), ' +
+        'que es el objetivo.', 74, '  '));
+      L.push(envolver('Sube solo si no tienes molestias; si aparece somnolencia, mareo o náuseas, ' +
+        'vuelve a la dosis anterior.', 74, '  '));
+    } else {
+      L.push(envolver('Sin rampa: empiezas directamente en la dosis calculada.', 74, '  '));
+    }
+    L.push('');
+    L.push(envolver('Esto no es una receta. La cifra sale de una base de mg/kg publicada y de ' +
+      'factores de absorción aproximados; tu respuesta puede ser distinta. Consulta con un ' +
+      'profesional sanitario, sobre todo si tomas otros medicamentos o tienes una enfermedad ' +
+      'hepática.', 74, '  '));
+
+    return L.join('\n');
+  }
+
+  function renderPlan(res) {
+    planUltimo = textoPlan(res);
+
+    var enPantalla = el('planTexto');
+    if (enPantalla) enPantalla.textContent = planUltimo;
+
+    /* La hoja impresa se maqueta aparte: mismo dato, otra presentación. */
+    var salida = el('planSalida');
+    if (salida) salida.innerHTML = htmlPlanImpreso(res);
+
+    /* En mostrador se puede imprimir —es el documento que se le da al
+       cliente—, pero no copiar ni descargar un archivo. */
+    var efimero = esEfimero();
+    var bloque = el('planExport');
+    if (bloque) bloque.classList.remove('is-hidden');
+
+    var copiar = el('planCopiar');
+    if (copiar) copiar.classList.toggle('is-hidden', efimero);
+    var bajar = el('planDescargar');
+    if (bajar) bajar.classList.toggle('is-hidden', efimero);
+
+    if (document.body) document.body.classList.toggle('con-plan', !!planUltimo);
+  }
+
+  /* Un resultado pertenece a un perfil: al cambiarlo, se tira. */
+  function limpiarPlan() {
+    planUltimo = '';
+    window.cbdUltimo = null;
+    var a = el('planTexto');
+    var b = el('planSalida');
+    if (a) a.textContent = '';
+    if (b) b.innerHTML = '';
+    if (document.body) document.body.classList.remove('con-plan');
+  }
+
+  function avisarPlan(mensaje) {
+    var boton = el('planCopiar');
+    if (!boton) return;
+    if (!boton.getAttribute('data-texto')) {
+      boton.setAttribute('data-texto', boton.textContent);
+    }
+    boton.textContent = mensaje;
+    setTimeout(function () {
+      boton.textContent = boton.getAttribute('data-texto');
+    }, 2000);
+  }
+
+  /* Sin permiso de portapapeles (o sin contexto seguro) queda el método clásico. */
+  function copiarTextoAntiguo(texto) {
+    var area = document.createElement('textarea');
+    area.value = texto;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.top = '-1000px';
+    document.body.appendChild(area);
+    area.select();
+    var copiado = false;
+    try { copiado = document.execCommand('copy'); } catch (e) { copiado = false; }
+    document.body.removeChild(area);
+    return copiado;
+  }
+
+  function copiarTexto(texto, alTerminar) {
+    var terminar = function (ok) { if (alTerminar) alTerminar(ok); };
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(texto).then(
+        function () { terminar(true); },
+        function () { terminar(copiarTextoAntiguo(texto)); }
+      );
+      return;
+    }
+    terminar(copiarTextoAntiguo(texto));
+  }
+
+  function copiarPlan() {
+    if (!planUltimo) return;
+    copiarTexto(planUltimo, function (ok) {
+      avisarPlan(ok ? '📋 Copiado' : '⚠️ No se pudo copiar');
+    });
+  }
+
+  function descargarTexto(nombre, texto, tipo) {
+    try {
+      var blob = new Blob([texto], { type: tipo || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = nombre;
+      document.body.appendChild(enlace);
+      enlace.click();
+      document.body.removeChild(enlace);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      return true;
+    } catch (e) {
+      setDebug('❌ No se pudo descargar: ' + e.message, false, true);
+      return false;
+    }
+  }
+
+  function descargarPlan() {
+    if (!planUltimo) return;
+    descargarTexto('plan-cbd-' + fechaCompacta() + '.txt', planUltimo);
+  }
+
+  function fechaCompacta() {
+    var d = new Date();
+    return String(d.getFullYear()) + dosDigitos(d.getMonth() + 1) + dosDigitos(d.getDate());
+  }
+
+  function initPlan() {
+    var copiar = el('planCopiar');
+    var descargar = el('planDescargar');
+    var imprimir = el('planImprimir');
+    if (copiar) copiar.addEventListener('click', copiarPlan);
+    if (descargar) descargar.addEventListener('click', descargarPlan);
+    var incluir = el('planIncluirGuia');
+    if (incluir) {
+      /* Rehace la hoja sin recalcular: solo cambia lo que se imprime. */
+      incluir.addEventListener('change', function () {
+        if (window.cbdUltimo) renderPlan(window.cbdUltimo);
+      });
+    }
+
+    if (imprimir) {
+      imprimir.addEventListener('click', function () {
+        if (!planUltimo) return;
+        if (typeof window.print === 'function') window.print();
+      });
+    }
+  }
+
+  /* ---------- CONCENTRACIONES ---------- */
+
+  /* El mostrador viene con las tres habituales; el perfil personal, con una. */
+  var CONC_MOSTRADOR = ['5', '10', '20'];
+  var CLAVE_CONC_MOSTRADOR = 'cbd:conc-mostrador';
+
+  function concentracionesActivas() {
+    if (esEfimero()) {
+      var guardada = safeGet(CLAVE_CONC_MOSTRADOR);
+      var lista = guardada ? separarConcentraciones(guardada) : [];
+      return lista.length ? lista : CONC_MOSTRADOR.slice();
+    }
+    var p = perfilActivoObj();
+    return (p && Array.isArray(p.concentraciones) && p.concentraciones.length)
+      ? p.concentraciones.slice()
+      : ['10'];
+  }
+
+  function guardarConcentraciones(lista) {
+    if (!lista || !lista.length) return false;
+
+    if (esEfimero()) {
+      safeSet(CLAVE_CONC_MOSTRADOR, lista.join(','));
+      return true;
+    }
+
+    var p = perfilActivoObj();
+    if (!p || almacenEstado === 'futuro') return false;
+    if (p.concentraciones && p.concentraciones.join(',') === lista.join(',')) return true;
+
+    p.concentraciones = lista.slice();
+    almacenGuardar();
+    return true;
+  }
+
+  function aplicarConcentracionesPerfil() {
+    var texto = concentracionesActivas().join(', ');
+    var campo = el('concentracion');
+    var enAjustes = el('ajConc');
+    if (campo) campo.value = texto;
+    if (enAjustes) enAjustes.value = texto;
+  }
+
+  /* ---------- PERFILES ---------- */
+
+  var PERFIL_EDITANDO = null;   /* id en edición, o null si se está creando */
+
+  function mostrarErrorPerfil(mensaje) {
+    var p = el('perfilError');
+    if (!p) return;
+    p.textContent = mensaje || '';
+    p.classList.toggle('is-hidden', !mensaje);
+  }
+
+  function cerrarEditorPerfil() {
+    var editor = el('perfilEditor');
+    if (editor) editor.classList.add('is-hidden');
+    PERFIL_EDITANDO = null;
+    mostrarErrorPerfil('');
+  }
+
+  function abrirEditorPerfil(modo) {
+    var editor = el('perfilEditor');
+    var campo = el('perfilNombre');
+    var borrar = el('perfilBorrar');
+    if (!editor || !campo || !almacenDatos) return;
+
+    /* Gestionar perfiles es gestionar los tuyos: se sale del mostrador. */
+    if (esEfimero()) {
+      setModoMostrador(false);
+      renderPerfiles();
+    }
+
+    PERFIL_EDITANDO = modo === 'editar' ? almacenDatos.perfilActivo : null;
+    var actual = modo === 'editar' ? perfilActivoObj() : null;
+    campo.value = actual ? actual.nombre : '';
+
+    if (borrar) {
+      var puedeBorrar = modo === 'editar' && perfilesVisibles().length > 1;
+      borrar.classList.toggle('is-hidden', !puedeBorrar);
+      borrar.textContent = 'Eliminar';
+      borrar.removeAttribute('data-confirmando');
+    }
+
+    mostrarErrorPerfil('');
+    editor.classList.remove('is-hidden');
+    campo.focus();
+    try { campo.select(); } catch (e) {}
+  }
+
+  function guardarPerfil() {
+    var campo = el('perfilNombre');
+    var nombre = campo ? campo.value : '';
+
+    if (!limpiarNombre(nombre)) {
+      mostrarErrorPerfil('Ponle un nombre al perfil.');
+      if (campo) campo.focus();
+      return;
+    }
+
+    if (PERFIL_EDITANDO) perfilRenombrar(PERFIL_EDITANDO, nombre);
+    else perfilCrear(nombre);
+
+    cerrarEditorPerfil();
+    renderPerfiles();
+    renderHistorial();
+    ocultarResultados();
+    limpiarPlan();
+    setDebug('👤 Perfil guardado.', true);
+  }
+
+  function actualizarModo() {
+    var efimero = esEfimero();
+    var select = el('perfil');
+    var nuevo = el('perfilNuevo');
+    var editar = el('perfilEditar');
+    var banner = el('mostradorAviso');
+    var bloque = el('planExport');
+
+    /* Nada se bloquea: el selector es la forma de salir del mostrador y los
+       botones de perfil salen del modo por sí solos. */
+    if (select) select.disabled = false;
+    if (nuevo) nuevo.disabled = false;
+    if (editar) editar.disabled = false;
+    if (banner) {
+      banner.classList.toggle('is-hidden', !efimero || avisoMostradorDescartado());
+    }
+
+    var campoCliente = el('clienteCampo');
+    if (campoCliente) campoCliente.classList.toggle('is-hidden', !efimero);
+    if (!efimero) {
+      var clienteInput = el('cliente');
+      if (clienteInput) clienteInput.value = '';
+    }
+
+    /* El bloque de exportación sigue a la vista: en mostrador se imprime.
+       Lo que no se ofrece ahí es copiar o descargar. */
+    if (bloque) bloque.classList.remove('is-hidden');
+    var copiarPlan = el('planCopiar');
+    if (copiarPlan) copiarPlan.classList.toggle('is-hidden', efimero);
+    var bajarPlan = el('planDescargar');
+    if (bajarPlan) bajarPlan.classList.toggle('is-hidden', efimero);
+    if (document.body) document.body.classList.toggle('con-plan', !!planUltimo);
+
+    if (efimero) cerrarEditorPerfil();
+
+    /* Con datos de una versión más nueva la app puede leer, pero no escribir:
+       es mejor decirlo que dejar botones que no hacen nada. */
+    if (almacenEstado === 'futuro') {
+      if (select) select.disabled = true;
+      if (nuevo) nuevo.disabled = true;
+      if (editar) editar.disabled = true;
+      mostrarErrorPerfil('Tus datos son de una versión más nueva: esta copia puede leerlos, ' +
+                         'pero no modificarlos.');
+    }
+  }
+
+  function renderPerfiles() {
+    var select = el('perfil');
+    if (!select || !almacenDatos) return;
+
+    var lista = perfilesVisibles();
+    select.innerHTML = '';
+    for (var i = 0; i < lista.length; i++) {
+      var op = document.createElement('option');
+      op.value = lista[i].id;
+      op.textContent = lista[i].nombre;
+      select.appendChild(op);
+    }
+    /* El mostrador se elige como cualquier otro perfil, no con un botón
+       aparte: es la misma decisión y se ve en el mismo sitio. */
+    var op = document.createElement('option');
+    op.value = ID_MOSTRADOR;
+    op.textContent = '🏪 Mostrador (no se guarda)';
+    select.appendChild(op);
+
+    select.value = esEfimero() ? ID_MOSTRADOR : almacenDatos.perfilActivo;
+    actualizarModo();
+  }
+
+  /* Cambiar de perfil no arrastra el resultado del anterior. */
+  function trasCambiarPerfil() {
+    renderPerfiles();
+    aplicarConcentracionesPerfil();
+    renderHistorial();
+    ocultarResultados();
+    limpiarPlan();
+  }
+
+  function initPerfiles() {
+    var select = el('perfil');
+    if (!select) return;
+
+    renderPerfiles();
+
+    select.addEventListener('change', function () {
+      var elegido = select.value;
+
+      if (elegido === ID_MOSTRADOR) {
+        setModoMostrador(true);
+        trasCambiarPerfil();
+        setDebug('🏪 Modo mostrador: no se guarda nada.', true);
+        return;
+      }
+
+      if (esEfimero()) setModoMostrador(false);
+      if (!perfilActivar(elegido)) return;
+      trasCambiarPerfil();
+      var actual = perfilActivoObj();
+      setDebug('👤 Perfil: ' + (actual ? actual.nombre : ''), true);
+    });
+
+    var nuevo = el('perfilNuevo');
+    if (nuevo) nuevo.addEventListener('click', function () { abrirEditorPerfil('nuevo'); });
+
+    var editar = el('perfilEditar');
+    if (editar) editar.addEventListener('click', function () { abrirEditorPerfil('editar'); });
+
+    var guardar = el('perfilGuardar');
+    if (guardar) guardar.addEventListener('click', guardarPerfil);
+
+    var cancelar = el('perfilCancelar');
+    if (cancelar) cancelar.addEventListener('click', cerrarEditorPerfil);
+
+    var campo = el('perfilNombre');
+    if (campo) {
+      campo.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); guardarPerfil(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); cerrarEditorPerfil(); }
+      });
+    }
+
+    var borrar = el('perfilBorrar');
+    if (borrar) {
+      borrar.addEventListener('click', function () {
+        if (!PERFIL_EDITANDO) return;
+        if (!borrar.getAttribute('data-confirmando')) {
+          borrar.setAttribute('data-confirmando', '1');
+          borrar.textContent = '¿Seguro? Se borran sus datos';
+          return;
+        }
+        perfilBorrar(PERFIL_EDITANDO);
+        cerrarEditorPerfil();
+        trasCambiarPerfil();
+        setDebug('🗑️ Perfil eliminado con sus datos.', true);
+      });
+    }
+
+    var cerrarAviso = el('mostradorCerrar');
+    if (cerrarAviso) {
+      cerrarAviso.addEventListener('click', function () {
+        descartarAvisoMostrador();
+        var banner = el('mostradorAviso');
+        if (banner) banner.classList.add('is-hidden');
+      });
+    }
+  }
+
+  /* ---------- AJUSTES ---------- */
+
+  var importCandidato = null;
+
+  function tamanoTexto(texto) {
+    try { return new Blob([texto]).size; } catch (e) { return String(texto).length; }
+  }
+
+  function formatoBytes(n) {
+    return n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+  }
+
+  function espacioUsado() {
+    var claves = ['cbd:d', 'cbd:d.rescate', 'cbd-theme', 'cbd-aviso',
+                  'cbd:modo', 'cbd:mostrador-aviso'];
+    var total = 0;
+    for (var i = 0; i < claves.length; i++) {
+      var v = safeGet(claves[i]);
+      if (v) total += tamanoTexto(v);
+    }
+    return total;
+  }
+
+  function refrescarAjustes() {
+    var meta = el('ajMeta');
+    if (meta) {
+      var p = perfilActivoObj();
+      var quien = esEfimero()
+        ? 'Modo mostrador (no se guarda)'
+        : 'Perfil: ' + (p ? p.nombre : '—');
+      meta.textContent = quien + ' · ' + historialVisible().length + ' cálculos · ' +
+        formatoBytes(espacioUsado()) + ' en este navegador.';
+    }
+    var conc = el('ajConc');
+    if (conc) conc.value = concentracionesActivas().join(', ');
+
+    var ver = el('ajVersion');
+    if (ver) ver.textContent = APP_VERSION;
+    var esq = el('ajEsquema');
+    if (esq) esq.textContent = 'esquema ' + SCHEMA_ACTUAL;
+  }
+
+  function avisarAjustes(mensaje, esError) {
+    var m = el('ajMensaje');
+    if (!m) return;
+    m.textContent = mensaje || '';
+    m.classList.toggle('is-hidden', !mensaje);
+    m.classList.toggle('aj-error', !!esError);
+  }
+
+  /* Dos pasos para todo lo que borra: el botón mismo cambia de texto. */
+  function confirmarAccion(boton, textoEspera, accion) {
+    if (!boton) return;
+    if (!boton.getAttribute('data-confirmando')) {
+      boton.setAttribute('data-texto', boton.textContent);
+      boton.setAttribute('data-confirmando', '1');
+      boton.textContent = textoEspera;
+      return;
+    }
+    boton.removeAttribute('data-confirmando');
+    var original = boton.getAttribute('data-texto');
+    if (original) boton.textContent = original;
+    accion();
+  }
+
+  function validarConcentraciones(lista) {
+    if (!lista.length) return 'Escribe al menos una concentración.';
+    if (lista.length > 6) return 'Como mucho seis concentraciones a la vez.';
+
+    var via = el('via') ? el('via').value : 'sublingual';
+    for (var i = 0; i < lista.length; i++) {
+      var c = parseConcentracion(lista[i], via);
+      if (c.mgPorMl === null && c.mgPorPorcion === null) {
+        return '«' + lista[i] + '» no parece una concentración válida.';
+      }
+    }
+    return '';
+  }
+
+  function guardarConcAjustes() {
+    var campo = el('ajConc');
+    var msg = el('ajConcMsg');
+    if (!campo || !msg) return;
+
+    var lista = separarConcentraciones(campo.value);
+    var error = validarConcentraciones(lista);
+
+    msg.classList.remove('aj-error');
+    if (error) {
+      msg.textContent = error;
+      msg.classList.add('aj-error');
+      msg.classList.remove('is-hidden');
+      campo.focus();
+      return;
+    }
+
+    guardarConcentraciones(lista);
+    aplicarConcentracionesPerfil();
+    msg.textContent = 'Guardado: ' + lista.join(', ') + '.';
+    msg.classList.remove('is-hidden');
+  }
+
+  function exportarDatos() {
+    var ok = descargarTexto('cbd-datos-' + fechaCompacta() + '.json',
+                            almacenExportar(), 'application/json');
+    avisarAjustes(ok ? 'Copia descargada.' : 'No se pudo descargar la copia.', !ok);
+  }
+
+  function leerArchivoAjustes(archivo) {
+    if (!archivo) return;
+    var lector = new FileReader();
+    lector.onload = function () { mostrarVistaPrevia(String(lector.result || '')); };
+    lector.onerror = function () { avisarAjustes('No se pudo leer el archivo.', true); };
+    lector.readAsText(archivo);
+  }
+
+  /* No toca nada: enseña qué traería la copia y espera la decisión. */
+  function mostrarVistaPrevia(texto) {
+    var caja = el('ajPreview');
+    var resumen = el('ajPreviewTexto');
+    if (!caja || !resumen) return;
+
+    importCandidato = null;
+    var preparada = almacenPreparar(texto);
+    if (!preparada.ok) {
+      caja.classList.add('is-hidden');
+      avisarAjustes(preparada.error, true);
+      return;
+    }
+
+    var c = compararImportacion(preparada.datos);
+    importCandidato = preparada.datos;
+    resumen.textContent = 'La copia trae ' + c.perfiles + (c.perfiles === 1 ? ' perfil' : ' perfiles') +
+      ' y ' + c.entradas + (c.entradas === 1 ? ' cálculo' : ' cálculos') + '. ' +
+      'Nuevos aquí: ' + c.nuevas + ' · Ya existentes: ' + c.actualizadas + '.';
+    caja.classList.remove('is-hidden');
+    avisarAjustes('');
+  }
+
+  function aplicarImportacion(modo) {
+    if (!importCandidato) return;
+    almacenAplicarImportacion(importCandidato, modo);
+    importCandidato = null;
+
+    var caja = el('ajPreview');
+    if (caja) caja.classList.add('is-hidden');
+
+    var reemplazar = el('ajReemplazar');
+    if (reemplazar && reemplazar.getAttribute('data-confirmando')) {
+      reemplazar.removeAttribute('data-confirmando');
+      reemplazar.textContent = reemplazar.getAttribute('data-texto') || 'Reemplazar todo';
+    }
+
+    cerrarEditorPerfil();
+    trasCambiarPerfil();
+    refrescarAjustes();
+    avisarAjustes(modo === 'reemplazar'
+      ? 'Copia restaurada: lo anterior se ha sustituido.'
+      : 'Copia fusionada con lo que ya tenías.');
+  }
+
+  function borrarHistorialAjustes() {
+    almacenBorrarHistorial();
+    renderHistorial();
+    refrescarAjustes();
+    avisarAjustes('Historial borrado. Las demás entradas y perfiles siguen ahí.');
+  }
+
+  function borrarTodoAjustes() {
+    almacenBorrarTodo();
+    cerrarEditorPerfil();
+    trasCambiarPerfil();
+    refrescarAjustes();
+    avisarAjustes('Todos los datos borrados. La aplicación queda como recién abierta.');
+  }
+
+  function buscarActualizaciones() {
+    if (!REPO_ACTUALIZACIONES) {
+      avisarAjustes('Todavía no hay un repositorio publicado. Cuando lo haya, este botón ' +
+        'consultará la última versión y dirá si hay una más nueva. No descarga ni instala nada.');
+      return;
+    }
+    /* Camino previsto cuando exista repositorio: consultar la última release y
+       compararla con APP_VERSION. Mientras no esté escrito, se dice. */
+    avisarAjustes('La comprobación aún no está implementada. Esta es la versión ' +
+                  APP_VERSION + '.', true);
+  }
+
+  function initAjustes() {
+    var modal = el('ajustesModal');
+
+    /* Desarmar lo que quedara a medias: cerrar con «¿Seguro? Se borra todo»
+       pulsado y volver a abrir dejaba el borrado a un solo clic. */
+    function reiniciarPanel() {
+      importCandidato = null;
+      var caja = el('ajPreview');
+      if (caja) caja.classList.add('is-hidden');
+      avisarAjustes('');
+
+      var msgConc = el('ajConcMsg');
+      if (msgConc) { msgConc.textContent = ''; msgConc.classList.add('is-hidden'); }
+
+      var armados = modal ? modal.querySelectorAll('[data-confirmando]') : [];
+      for (var i = 0; i < armados.length; i++) {
+        var b = armados[i];
+        b.removeAttribute('data-confirmando');
+        var original = b.getAttribute('data-texto');
+        if (original) b.textContent = original;
+      }
+    }
+
+    if (modal) {
+      modal.addEventListener('cbd:abrir', function () { reiniciarPanel(); refrescarAjustes(); });
+      modal.addEventListener('cbd:cerrar', reiniciarPanel);
+    }
+
+    var exportar = el('ajExportar');
+    if (exportar) exportar.addEventListener('click', exportarDatos);
+
+    var importar = el('ajImportar');
+    var archivo = el('ajArchivo');
+    if (importar && archivo) {
+      importar.addEventListener('click', function () { archivo.click(); });
+      archivo.addEventListener('change', function () {
+        var f = archivo.files && archivo.files[0];
+        archivo.value = '';
+        if (f) leerArchivoAjustes(f);
+      });
+    }
+
+    var fusionar = el('ajFusionar');
+    if (fusionar) fusionar.addEventListener('click', function () { aplicarImportacion('fusionar'); });
+
+    var reemplazar = el('ajReemplazar');
+    if (reemplazar) {
+      reemplazar.addEventListener('click', function () {
+        confirmarAccion(reemplazar, '¿Seguro? Se pierde lo actual',
+                        function () { aplicarImportacion('reemplazar'); });
+      });
+    }
+
+    var cancelar = el('ajCancelarImport');
+    if (cancelar) {
+      cancelar.addEventListener('click', function () {
+        importCandidato = null;
+        var caja = el('ajPreview');
+        if (caja) caja.classList.add('is-hidden');
+        avisarAjustes('');
+      });
+    }
+
+    var borrarHist = el('ajBorrarHistorial');
+    if (borrarHist) {
+      borrarHist.addEventListener('click', function () {
+        confirmarAccion(borrarHist, '¿Seguro? Sin papelera',
+                        borrarHistorialAjustes);
+      });
+    }
+
+    var borrarTodo = el('ajBorrarTodo');
+    if (borrarTodo) {
+      borrarTodo.addEventListener('click', function () {
+        confirmarAccion(borrarTodo, '¿Seguro? Se borra todo', borrarTodoAjustes);
+      });
+    }
+
+    var guardarConc = el('ajConcGuardar');
+    if (guardarConc) guardarConc.addEventListener('click', guardarConcAjustes);
+
+    var campoConc = el('ajConc');
+    if (campoConc) {
+      campoConc.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); guardarConcAjustes(); }
+      });
+    }
+
+    var buscar = el('ajBuscar');
+    if (buscar) buscar.addEventListener('click', buscarActualizaciones);
+
+    var copiar = el('ajCopiarVersion');
+    if (copiar) {
+      copiar.addEventListener('click', function () {
+        copiarTexto(APP_VERSION, function (ok) {
+          avisarAjustes(ok ? 'Versión copiada: ' + APP_VERSION : 'No se pudo copiar.',
+                        !ok);
+        });
+      });
+    }
+  }
+
+  window.cbdAjustes = {
+    abrir: function () { AjustesModal.open(); },
+    vistaPrevia: mostrarVistaPrevia
+  };
+
+  /* ============================================================
+     CAPA 4 · ARRANQUE
+     ============================================================ */
+
+  /* Un solo modal reutilizable: la guía y los ajustes comparten teclado,
+     fondo, foco y cierre. Copiarlo dos veces habría duplicado los fallos. */
+  function crearModal(idModal, idAbrir, idCerrar, idPie) {
+    var modal = el(idModal);
+    if (!modal) return { open: function () {}, close: function () {}, activo: function () { return false; } };
+
+    var openBtn = idAbrir ? el(idAbrir) : null;
+    var closeBtn = idCerrar ? el(idCerrar) : null;
+    var footerBtn = idPie ? el(idPie) : null;
+    var ultimoFoco = null;
+
+    function open() {
+      ultimoFoco = document.activeElement;
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+
+      var cuerpo = modal.querySelector('.modal-body');
+      if (cuerpo) cuerpo.scrollTop = 0;
+      try { modal.dispatchEvent(new window.Event('cbd:abrir')); } catch (e) {}
+
+      if (closeBtn) closeBtn.focus();
+    }
+    function close() {
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+      try { modal.dispatchEvent(new window.Event('cbd:cerrar')); } catch (e) {}
+      try { if (ultimoFoco && ultimoFoco.focus) ultimoFoco.focus(); } catch (e) {}
+    }
+
+    if (openBtn) openBtn.addEventListener('click', open);
+    if (closeBtn) closeBtn.addEventListener('click', close);
+    if (footerBtn) footerBtn.addEventListener('click', close);
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) close();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal.classList.contains('active')) close();
+    });
+
+    return {
+      open: open, close: close,
+      activo: function () { return modal.classList.contains('active'); }
+    };
+  }
+
+  var HelpModal = crearModal('helpModal', 'helpToggle', 'helpClose', 'helpFooterClose');
+  var AjustesModal = crearModal('ajustesModal', 'ajustesToggle', 'ajustesClose', 'ajustesCerrar');
+
+  /* Tema: 'auto' sigue al sistema en vivo; 'light' y 'dark' lo fijan.
+     Si el navegador no dice nada, se usa oscuro. */
+  function temaGuardado() {
+    var v = safeGet('cbd-theme');
+    return (v === 'light' || v === 'dark') ? v : 'auto';
+  }
+
+  function sistemaPrefiereOscuro() {
+    try {
+      if (!window.matchMedia) return true;
+      if (window.matchMedia('(prefers-color-scheme: light)').matches) return false;
+      if (window.matchMedia('(prefers-color-scheme: dark)').matches) return true;
+    } catch (e) {}
+    return true;   /* sin información fiable, oscuro */
+  }
+
+  function aplicarTema(modo) {
+    var oscuro = modo === 'dark' || (modo === 'auto' && sistemaPrefiereOscuro());
+    var root = document.documentElement;
+    if (oscuro) root.setAttribute('data-theme', 'dark');
+    else root.removeAttribute('data-theme');
+    return oscuro;
+  }
+
+  function setTema(modo, persistir) {
+    if (modo !== 'light' && modo !== 'dark') modo = 'auto';
+    aplicarTema(modo);
+    if (persistir !== false) {
+      if (modo === 'auto') safeRemove('cbd-theme');
+      else safeSet('cbd-theme', modo);
+    }
+    var select = el('ajTema');
+    if (select) select.value = modo;
+    return modo;
+  }
+
+  function initTheme() {
+    setTema(temaGuardado(), false);
+
+    var select = el('ajTema');
+    if (select) {
+      select.addEventListener('change', function () { setTema(select.value); });
+    }
+
+    /* Si el sistema cambia mientras 'auto' está activo, se sigue en vivo. */
+    try {
+      var mq = window.matchMedia('(prefers-color-scheme: dark)');
+      var alCambiar = function () { if (temaGuardado() === 'auto') aplicarTema('auto'); };
+      if (mq.addEventListener) mq.addEventListener('change', alCambiar);
+      else if (mq.addListener) mq.addListener(alCambiar);
+    } catch (e) {}
+  }
+
+  /* Aviso legal persistente (F01): se refuerza cuando la edad declarada
+     es menor de 18 años. */
+  /* El botón del pie no se puede pulsar hasta marcar la casilla: así el cierre
+     es una aceptación explícita y no un clic de trámite. */
+  function initConsentimiento() {
+    var caja = el('aceptoCondiciones');
+    var boton = el('helpFooterClose');
+    var etiqueta = el('consentLabel');
+    var aviso = el('consentGate');
+    var modal = el('helpModal');
+    if (!caja || !boton) return;
+
+    var cuerpo = modal ? modal.querySelector('.modal-body') : null;
+    var yaAceptado = avisoAceptado();
+    var desbloqueado = false;
+
+    function sincronizar() {
+      boton.disabled = !caja.checked;
+
+      /* Desmarcar es retirar el consentimiento: la aceptación guardada deja de
+         valer y el aviso vuelve a aparecer. Si no se hace, se podría quitar la
+         casilla y cerrar impunemente, que es justo la trampa a evitar. */
+      if (!caja.checked && avisoAceptado()) {
+        safeRemove(CLAVE_AVISO);
+        actualizarAvisoEdad();
+      }
+    }
+
+    function mostrarCasilla() {
+      desbloqueado = true;
+      if (etiqueta) etiqueta.hidden = false;
+      if (aviso) aviso.hidden = true;
+    }
+
+    /* Se considera leído al llegar al final del texto. Si no hay nada que
+       desplazar (contenido más corto que la ventana), se muestra al abrir. */
+    function alFinal() {
+      if (!cuerpo) return true;
+      return (cuerpo.scrollHeight - cuerpo.clientHeight - cuerpo.scrollTop) <= 8;
+    }
+
+    function comprobarLectura() {
+      if (desbloqueado || !modal || !modal.classList.contains('active')) return;
+      if (alFinal()) mostrarCasilla();
+    }
+
+    if (yaAceptado) {
+      caja.checked = true;
+      mostrarCasilla();
+    } else {
+      if (etiqueta) etiqueta.hidden = true;
+      if (aviso) aviso.hidden = false;
+    }
+
+    if (cuerpo) cuerpo.addEventListener('scroll', comprobarLectura);
+    if (modal) modal.addEventListener('cbd:abrir', comprobarLectura);
+    /* Al girar el móvil o redimensionar puede dejar de haber scroll. */
+    window.addEventListener('resize', comprobarLectura);
+
+    caja.addEventListener('change', sincronizar);
+    sincronizar();
+  }
+
+  function avisoAceptado() { return safeGet(CLAVE_AVISO) === AVISO_VERSION; }
+
+  function ocultarAvisoLegal() {
+    var banner = el('legalBanner');
+    if (banner) banner.classList.add('is-hidden');
+  }
+
+  function initLegal() {
+    var banner = el('legalBanner');
+    var more = el('legalMore');
+
+    if (more) more.addEventListener('click', function () { HelpModal.open(); });
+
+    /* Solo el botón del pie acepta. Cerrar con ✕, Escape o tocando fuera no
+       cuenta: son gestos de salida, no de lectura. */
+    var aceptar = el('helpFooterClose');
+    if (aceptar) {
+      aceptar.addEventListener('click', function () {
+        /* Un navegador no deja pulsar un botón desactivado, pero un evento
+           sintético sí llega hasta aquí: la guarda lo cubre también. */
+        if (aceptar.disabled) return;
+        safeSet(CLAVE_AVISO, AVISO_VERSION);
+        ocultarAvisoLegal();
+      });
+    }
+
+    if (banner && avisoAceptado()) ocultarAvisoLegal();
+
+    var edadInput = el('edad');
+    if (edadInput) {
+      edadInput.addEventListener('input', actualizarAvisoEdad);
+      edadInput.addEventListener('change', actualizarAvisoEdad);
+    }
+    actualizarAvisoEdad();
+  }
+
+  function actualizarAvisoEdad() {
+    var banner = el('legalBanner');
+    var texto = el('legalBannerText');
+    if (!banner || !texto) return;
+
+    /* Mientras haya aceptación vigente, el aviso no se muestra: ni al cambiar la
+       edad ni al recalcular. Si se retira, vuelve con el estado correcto. */
+    if (avisoAceptado()) { ocultarAvisoLegal(); return; }
+
+    var edadInput = el('edad');
+    var edad = edadInput ? parseInt(edadInput.value, 10) : NaN;
+    var menor = !isNaN(edad) && edad < 18;
+
+    banner.classList.remove('is-hidden');
+    banner.classList.toggle('is-minor', menor);
+    texto.innerHTML = menor ? TEXTO_AVISO_MENOR : TEXTO_AVISO_NORMAL;
+  }
+
+  /* Conversor de unidades (F05). Módulo independiente: no toca el cálculo.
+     Traduce entre gotas, mililitros y miligramos con la concentración y el
+     tamaño de gota que indique el usuario. La dosis de la calculadora sigue
+     usando 20 gotas/ml, y el propio bloque lo advierte. */
+  function initConversor() {
+    var caja = el('conversor');
+    if (!caja) return;
+
+    var fGotas = el('cvGotas'), fMl = el('cvMl'), fMg = el('cvMg');
+    var fConc = el('cvConc'), fGpm = el('cvGotasMl');
+    var resumen = el('cvResumen'), estado = el('cvEstado');
+    if (!fGotas || !fMl || !fMg || !fConc || !fGpm || !resumen) return;
+
+    var origen = 'gotas';
+
+    function aNumero(campo) {
+      var v = parseFloat(String(campo.value).replace(',', '.'));
+      return (isFinite(v) && v >= 0) ? v : NaN;
+    }
+
+    function gotasPorMl() {
+      var v = parseFloat(String(fGpm.value).replace(',', '.'));
+      return (isFinite(v) && v > 0) ? v : LIMITES.gotasPorMl;
+    }
+
+    function mgPorMl() {
+      return parseConcentracion(fConc.value, 'sublingual').mgPorMl;
+    }
+
+    function pintarResumen(mgMl, gpm) {
+      if (!mgMl) {
+        resumen.textContent = 'Introduce la concentración (% o mg/ml) para poder convertir a ' +
+          'miligramos. Gotas y mililitros ya se convierten entre sí.';
+        if (estado) estado.textContent = 'gotas · ml';
+        return;
+      }
+      resumen.textContent = '1 gota ≈ ' + (mgMl / gpm).toFixed(2) + ' mg · 1 ml = ' +
+        mgMl.toFixed(0) + ' mg · ' + gpm + ' gotas/ml';
+      if (estado) estado.textContent = (mgMl / gpm).toFixed(2) + ' mg por gota';
+    }
+
+    function recalcular() {
+      var gpm = gotasPorMl();
+      var mgMl = mgPorMl();
+      var v, ml;
+
+      if (origen === 'gotas') {
+        v = aNumero(fGotas);
+        if (isNaN(v)) { fMl.value = ''; fMg.value = ''; pintarResumen(mgMl, gpm); return; }
+        ml = v / gpm;
+        fMl.value = ml.toFixed(ml < 0.1 ? 3 : 2);
+        fMg.value = mgMl ? (ml * mgMl).toFixed(1) : '';
+
+      } else if (origen === 'ml') {
+        v = aNumero(fMl);
+        if (isNaN(v)) { fGotas.value = ''; fMg.value = ''; pintarResumen(mgMl, gpm); return; }
+        fGotas.value = (v * gpm).toFixed(1);
+        fMg.value = mgMl ? (v * mgMl).toFixed(1) : '';
+
+      } else {
+        v = aNumero(fMg);
+        if (isNaN(v) || !mgMl) { fGotas.value = ''; fMl.value = ''; pintarResumen(mgMl, gpm); return; }
+        ml = v / mgMl;
+        fMl.value = ml.toFixed(ml < 0.1 ? 3 : 2);
+        fGotas.value = (ml * gpm).toFixed(1);
+      }
+      pintarResumen(mgMl, gpm);
+    }
+
+    function escuchar(campo, nombre) {
+      if (!campo) return;
+      campo.addEventListener('input', function () { origen = nombre; recalcular(); });
+    }
+
+    escuchar(fGotas, 'gotas');
+    escuchar(fMl, 'ml');
+    escuchar(fMg, 'mg');
+    fConc.addEventListener('input', recalcular);
+    fGpm.addEventListener('input', recalcular);
+
+    /* Al abrirlo, hereda la concentración que ya esté puesta en el formulario. */
+    caja.addEventListener('toggle', function () {
+      if (caja.open && !fConc.value.trim()) {
+        var principal = el('concentracion');
+        if (principal && principal.value.trim()) fConc.value = principal.value.trim();
+      }
+      recalcular();
+    });
+
+    recalcular();
+  }
+
+  function renderInteracciones() {
+    var grid = el('iaGrid');
+    if (!grid) return;
+
+    var html = '';
+    for (var i = 0; i < INTERACCIONES.length; i++) {
+      var it = INTERACCIONES[i];
+      html += '<div class="ia-item">' +
+        '<input type="checkbox" id="ia-' + it.id + '" data-id="' + it.id + '">' +
+        '<label class="ia-lab" for="ia-' + it.id + '">' + it.grupo +
+        '<span class="ia-ej">' + it.ej + '</span></label>' +
+        '</div>';
+    }
+    grid.innerHTML = html;
+
+    grid.addEventListener('change', actualizarContadorInteracciones);
+    actualizarContadorInteracciones();
+  }
+
+  function leerInteracciones() {
+    var grid = el('iaGrid');
+    if (!grid) return [];
+    var marcados = [];
+    var cajas = grid.querySelectorAll('input[type="checkbox"]');
+    for (var i = 0; i < cajas.length; i++) {
+      if (!cajas[i].checked) continue;
+      var id = cajas[i].getAttribute('data-id');
+      for (var j = 0; j < INTERACCIONES.length; j++) {
+        if (INTERACCIONES[j].id === id) { marcados.push(INTERACCIONES[j]); break; }
+      }
+    }
+    return marcados;
+  }
+
+  function actualizarContadorInteracciones() {
+    var cont = el('iaCount');
+    if (!cont) return;
+    var n = leerInteracciones().length;
+    cont.textContent = n === 0 ? 'ninguno marcado'
+      : (n === 1 ? '1 marcado' : n + ' marcados');
+    cont.classList.toggle('is-on', n > 0);
+  }
+
+  function leerEntrada() {
+    var edadInput = el('edad');
+    var pesoInput = el('peso');
+    var viaSelect = el('via');
+    var condSelect = el('condicion');
+    var gravSelect = el('gravedad');
+    var objSelect = el('objetivo');
+    var concInput = el('concentracion');
+
+    return {
+      edad: edadInput ? parseInt(edadInput.value, 10) : NaN,
+      peso: pesoInput ? parseFloat(String(pesoInput.value).replace(',', '.')) : NaN,
+      via: viaSelect ? viaSelect.value : '',
+      condicion: condSelect ? condSelect.value : '',
+      gravedad: gravSelect ? gravSelect.value : '',
+      experiencia: (function () {
+        var e = el('experiencia');
+        return e ? e.value : 'habitual';
+      })(),
+      espectro: (function () {
+        var sp = el('espectro');
+        return sp && ETIQUETA_ESPECTRO.hasOwnProperty(sp.value) ? sp.value : 'desconocido';
+      })(),
+      /* El nombre del cliente es un dato de la consulta, no del perfil: fuera
+         del mostrador no se recoge, aunque quede algo escrito en el campo. */
+      cliente: (function () {
+        var c = el('cliente');
+        return (esEfimero() && c) ? String(c.value || '').trim().slice(0, 60) : '';
+      })(),
+      objetivo: objSelect ? objSelect.value : 'mantenimiento',
+      interacciones: leerInteracciones(),
+      concRaw: concInput ? concInput.value : ''
+    };
+  }
+
+  /* La cifra grande es la dosis POR TOMA; el total diario pasa a dato
+     secundario. Es la inversión que pedía la investigación: el reparto deja
+     de ser un divisor oculto y se explica debajo. */
+  /* La definición va al final del párrafo, no justo detrás de la palabra:
+     abrirla a mitad de frase rompe la lectura. */
+  function buscarDefinicion(btn) {
+    var padre = btn.parentNode;
+    var id = btn.getAttribute('data-term');
+    for (var i = 0; i < padre.children.length; i++) {
+      var hijo = padre.children[i];
+      if (hijo.classList && hijo.classList.contains('term-def') &&
+          hijo.getAttribute('data-for') === id) return hijo;
+    }
+    return null;
+  }
+
+  function alternarDefinicion(btn) {
+    var abierta = buscarDefinicion(btn);
+    if (abierta) {
+      abierta.parentNode.removeChild(abierta);
+      btn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+
+    var entrada = GLOSARIO[btn.getAttribute('data-term')];
+    if (!entrada) return;
+
+    var caja = document.createElement('span');
+    caja.className = 'term-def';
+    caja.setAttribute('role', 'note');
+    caja.setAttribute('data-for', btn.getAttribute('data-term'));
+    caja.textContent = entrada.definicion;
+    btn.parentNode.appendChild(caja);
+    btn.setAttribute('aria-expanded', 'true');
+  }
+
+  function initGlosario() {
+    var cont = el('results');
+    if (!cont) return;
+    cont.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.term') : null;
+      if (btn) alternarDefinicion(btn);
+    });
+  }
+
+  function renderGlosarioModal() {
+    var cont = el('glosarioModal');
+    if (!cont) return;
+    var html = '<dl class="glosario">';
+    for (var k in GLOSARIO) {
+      if (!GLOSARIO.hasOwnProperty(k)) continue;
+      html += '<dt>' + GLOSARIO[k].titulo + '</dt><dd>' + GLOSARIO[k].definicion + '</dd>';
+    }
+    cont.innerHTML = html + '</dl>';
+  }
+
+  /* Cualquier cambio en el formulario invalida lo que hay en pantalla: la
+     cifra deja de corresponder a los datos visibles. */
+  function invalidarResultados() {
+    var r = el('results');
+    if (r && r.style.display === 'block') r.classList.add('is-stale');
+  }
+
+  function ocultarResultados() {
+    var r = el('results');
+    if (!r) return;
+    r.style.display = 'none';
+    r.classList.remove('is-stale');
+  }
+
+  function actualizarCabeceraDosis(res) {
+    var unit = el('doseUnit');
+    var sub = el('doseSub');
+
+    if (unit) unit.textContent = 'mg de CBD al día';
+
+    if (sub) {
+      var linea = (res.tomas === 1)
+        ? 'en una sola toma'
+        : 'en ' + res.tomas + ' tomas de ' + res.dosisPorToma.toFixed(1) + ' mg';
+      if (res.titula) linea += ' · empieza por ' + res.inicioDiaria.toFixed(1) + ' mg/día';
+      sub.textContent = linea;
+    }
+
+    var ref = el('doseRef');
+    if (ref) {
+      ref.innerHTML = term('adi', 'Referencia FSA') +
+        ' para consumo continuado en adultos: ' + res.adiMg.toFixed(1) +
+        ' mg/día. No es un techo terapéutico.';
+    }
+  }
+
+  function calcular() {
+    try {
+      setDebug('⏳ Calculando…');
+
+      var resultsDiv   = el('results');
+      var doseTotalEl  = el('doseTotal');
+      var doseSchedule = el('doseSchedule');
+      var conversionEl = el('conversionDetails');
+      var viaGuideEl   = el('viaGuide');
+      var alertsEl     = el('alerts');
+
+      if (!resultsDiv || !doseTotalEl || !doseSchedule || !conversionEl || !viaGuideEl || !alertsEl) {
+        setDebug('❌ Faltan elementos en el DOM', false, true);
+        return;
+      }
+
+      var entrada = leerEntrada();
+      var res = calcularDosis(entrada);
+      if (!res.ok) {
+        setDebug(res.error, false, true);
+        ocultarResultados();
+        return;
+      }
+
+      doseTotalEl.textContent = res.dosisDiaria.toFixed(1);
+      actualizarCabeceraDosis(res);
+      doseSchedule.innerHTML = htmlHorario(res);
+      conversionEl.innerHTML = htmlDetalles(res);
+      viaGuideEl.innerHTML = htmlViaGuia(res);
+      alertsEl.innerHTML = htmlAlertas(res);
+
+      var espectroEl = el('espectroInfo');
+      if (espectroEl) espectroEl.innerHTML = htmlEspectro(res);
+
+      var titulaEl = el('titulacion');
+      if (titulaEl) titulaEl.innerHTML = htmlTitulacion(res);
+
+      /* Lo que escribes en el campo pasa a ser la lista del perfil. */
+      guardarConcentraciones(separarConcentraciones(entrada.concRaw));
+
+      window.cbdUltimo = res;
+      /* El historial se materializa al calcular: no hay botón aparte.
+         Deduplica y no escribe nada en modo mostrador. */
+      historialAnadir(res);
+      renderHistorial();
+      renderPlan(res);
+
+      resultsDiv.classList.remove('is-stale');
+      resultsDiv.style.display = 'block';
+      safeScroll(resultsDiv);
+      setDebug('✅ Calculado: ' + res.dosisDiaria.toFixed(1) + ' mg/día — resultados abajo', true);
+    } catch (err) {
+      setDebug('❌ Error al calcular: ' + err.message, false, true);
+      console.error('[CBD] Error:', err);
+    }
+  }
+
+  window.cbdCalcular = calcular;
+  window.cbdAppVersion = APP_VERSION;
+
+  /* El mismo número significa cosas distintas según la vía: mg por porción
+     frente a % / mg por ml. Al cambiarla, reutilizar el valor anterior da un
+     resultado silenciosamente equivocado (10 % leído como 10 mg, o 20 mg
+     leídos como 20 %), así que se descarta cuando el formato no encaja. */
+  function limpiarConcentracionIncompatible(input, destinoPorciones, viaAnterior) {
+    var raw = String(input.value || '').trim();
+    if (!raw) return false;
+
+    var formatoLiquido = raw.indexOf('%') !== -1 || /mg\s*\/?\s*ml/i.test(raw);
+    var veniaDePorciones = (viaAnterior === 'comida' || viaAnterior === 'infusion');
+
+    if (destinoPorciones && formatoLiquido) { input.value = ''; return true; }
+    if (!destinoPorciones && veniaDePorciones && !formatoLiquido) { input.value = ''; return true; }
+    return false;
+  }
+
+  /* El objetivo y la condición pueden contradecirse. En vez de bloquear,
+     se avisa: la decisión sigue siendo del usuario. */
+  function actualizarHintObjetivo() {
+    var objSelect = el('objetivo');
+    var objHint = el('objHint');
+    if (!objSelect || !objHint) return;
+
+    var obj = objSelect.value;
+    var condInput = el('condicion');
+    var viaInput = el('via');
+    var cond = condInput ? condInput.value : '';
+    var via = viaInput ? viaInput.value : '';
+
+    var txt;
+    if (obj !== 'descanso' && cond === 'insomnio') {
+      txt = 'Para insomnio lo habitual es «Descanso nocturno», con una sola toma por la noche.';
+    } else if (obj === 'descanso' && (cond === 'ansiedad' || cond === 'estres')) {
+      txt = 'Para ansiedad o estrés diurno suele buscarse «Enfoque diurno» o «Mantenimiento».';
+    } else if (obj === 'descanso' && via === 'vapeo') {
+      txt = 'La vía inhalada dura 1–3 h: una sola toma no cubrirá la noche.';
+    } else {
+      txt = OBJETIVOS[obj] ? OBJETIVOS[obj].nota : '';
+    }
+    objHint.textContent = txt;
+  }
+
+  function initFormulario() {
+    var form = el('cbdForm');
+    var viaSelect = el('via');
+    var concInput = el('concentracion');
+    var concHint  = el('concHint');
+
+    if (!form) {
+      setDebug('❌ No se encontró el formulario', false, true);
+      return;
+    }
+
+    if (viaSelect && concInput && concHint) {
+      var ultimaVia = viaSelect.value;
+
+      viaSelect.addEventListener('change', function () {
+        var v = viaSelect.value;
+        var porciones = (v === 'comida' || v === 'infusion');
+
+        if (limpiarConcentracionIncompatible(concInput, porciones, ultimaVia)) {
+          setDebug('ℹ️ Concentración vaciada: al cambiar de vía, el campo se expresa de otra forma.', true);
+        }
+
+        if (porciones) {
+          concHint.textContent = 'Introduce los mg de CBD por porción. Puedes poner varios ' +
+            'separados por comas (10, 20).';
+          concInput.placeholder = 'Ej: 20 · o 10, 20';
+        } else {
+          concHint.textContent = 'Introduce % de CBD o mg/ml del producto. Puedes poner varias ' +
+            'separadas por comas (5, 10, 20).';
+          concInput.placeholder = 'Ej: 10% · o 5, 10, 20';
+        }
+        ultimaVia = v;
+      });
+    }
+
+    var objSelect = el('objetivo');
+    var condSelect = el('condicion');
+    if (objSelect) objSelect.addEventListener('change', actualizarHintObjetivo);
+    if (condSelect) condSelect.addEventListener('change', actualizarHintObjetivo);
+    if (viaSelect) viaSelect.addEventListener('change', actualizarHintObjetivo);
+    actualizarHintObjetivo();
+
+    form.addEventListener('input', invalidarResultados);
+    form.addEventListener('change', invalidarResultados);
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      calcular();
+    });
+
+    form.addEventListener('keydown', function (e) {
+      /* Enter no debe robar el comportamiento nativo del <summary> (abrir y
+         cerrar) ni de los botones. Solo se atajo el envío desde campos. */
+      var t = e.target && e.target.tagName;
+      if (e.key !== 'Enter' || !t) return;
+      if (t === 'TEXTAREA' || t === 'SUMMARY' || t === 'BUTTON') return;
+      e.preventDefault();
+      calcular();
+    });
+  }
+
+  function setup() {
+    try {
+      almacenCargar();
+      initTheme();
+      initLegal();
+      initPerfiles();
+      initAjustes();
+      initConsentimiento();
+      initGlosario();
+      initConversor();
+      initHistorial();
+      initPlan();
+      renderHistorial();
+      renderGlosarioModal();
+      renderInteracciones();
+      initFormulario();
+      aplicarConcentracionesPerfil();
+      setDebug('✅ Listo. Pulsa "Calcular".', true);
+    } catch (err) {
+      setDebug('❌ Error en setup: ' + err.message, false, true);
+      console.error('[CBD] Setup error:', err);
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setup);
+  } else {
+    setup();
+  }
+})();
+</script>
+</body>
+</html>

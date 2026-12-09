@@ -1,0 +1,12 @@
+{
+  "name": "calculadora-cbd-tests",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Verificación automática de la calculadora de CBD (jsdom, sin navegador)",
+  "scripts": {
+    "test": "node run.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0"
+  }
+}
