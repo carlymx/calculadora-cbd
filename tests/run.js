@@ -508,6 +508,72 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('la dosis calculada no cambia', txt('doseTotal') === dosisAntes, [dosisAntes, txt('doseTotal')]);
   ok('el resultado no se marca obsoleto por usar el conversor', !q('results').classList.contains('is-stale'));
 
+  console.log('\n[45] F12 · shell de pestañas');
+  const barra = doc.querySelector('.pestanas');
+  const tabCalc = q('pestCalculadora'), tabHerr = q('pestHerramientas');
+  ok('hay una barra de pestañas con dos pestañas',
+     !!barra && barra.getAttribute('role') === 'tablist' &&
+     barra.querySelectorAll('[role="tab"]').length === 2);
+  ok('cada pestaña apunta a su panel con aria-controls',
+     tabCalc.getAttribute('aria-controls') === 'panelCalculadora' &&
+     tabHerr.getAttribute('aria-controls') === 'panelHerramientas');
+  ok('los dos paneles son tabpanel',
+     q('panelCalculadora').getAttribute('role') === 'tabpanel' &&
+     q('panelHerramientas').getAttribute('role') === 'tabpanel');
+  ok('arranca en la calculadora',
+     tabCalc.getAttribute('aria-selected') === 'true' && !q('panelCalculadora').hidden &&
+     q('panelHerramientas').hidden === true);
+  ok('solo la pestaña activa entra en el orden de tabulación',
+     tabCalc.tabIndex === 0 && tabHerr.tabIndex === -1);
+
+  tabHerr.click();
+  ok('al pulsar Herramientas se muestra su panel',
+     !q('panelHerramientas').hidden && q('panelCalculadora').hidden === true);
+  ok('con aria-selected coherente',
+     tabHerr.getAttribute('aria-selected') === 'true' &&
+     tabCalc.getAttribute('aria-selected') === 'false');
+  ok('el conversor vive en la pestaña Herramientas',
+     q('conversor').closest('.pestana-panel').id === 'panelHerramientas');
+  ok('la pestaña activa se recuerda',
+     window.localStorage.getItem('cbdPestana') === 'pestHerramientas',
+     window.localStorage.getItem('cbdPestana'));
+
+  tabHerr.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+  ok('la flecha derecha da la vuelta a la primera', tabCalc.getAttribute('aria-selected') === 'true');
+  ok('y el panel cambia con ella', !q('panelCalculadora').hidden && q('panelHerramientas').hidden === true);
+  tabCalc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  ok('la flecha izquierda también circula', tabHerr.getAttribute('aria-selected') === 'true');
+  tabHerr.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+  ok('Inicio lleva a la primera', tabCalc.getAttribute('aria-selected') === 'true');
+  tabCalc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+  ok('Fin lleva a la última', tabHerr.getAttribute('aria-selected') === 'true');
+  tabCalc.click();
+  ok('volver a Calculadora deja el formulario a la vista',
+     !q('panelCalculadora').hidden && q('panelHerramientas').hidden === true);
+
+  const cssF12 = [].slice.call(doc.querySelectorAll('style')).map(n => n.textContent).join('');
+  ok('existen los tokens de espaciado y tipografía',
+     /--space-3\s*:/.test(cssF12) && /--font-base\s*:/.test(cssF12));
+  ok('imprimir no puede dejar el papel en blanco desde Herramientas',
+     /\.pestana-panel\[hidden\]\s*{[^}]*display:\s*block/.test(cssF12));
+
+  /* Persistencia entre visitas de la pestaña activa (instancia aparte). */
+  const domP = new JSDOM(html, {
+    runScripts: 'dangerously', url: 'http://localhost/', pretendToBeVisual: true,
+    beforeParse(w) {
+      w.localStorage.setItem('cbd-aviso', '1');
+      w.localStorage.setItem('cbdPestana', 'pestHerramientas');
+    },
+  });
+  domP.window.addEventListener('load', () => setTimeout(() => {
+    const dP = domP.window.document;
+    ok('al volver, se abre en la pestaña que estaba',
+       dP.getElementById('pestHerramientas').getAttribute('aria-selected') === 'true' &&
+       dP.getElementById('panelHerramientas').hidden === false);
+    ok('y la calculadora sigue entera detrás',
+       dP.getElementById('panelCalculadora').hidden === true && !!dP.getElementById('calcBtn'));
+  }, 20));
+
   console.log('\n[25] Herencia de la concentración');
   q('cvConc').value = '';
   cv.open = true;

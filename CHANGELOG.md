@@ -7,6 +7,44 @@ no se usa.
 
 ---
 
+## v261209-0058 — Shell de pestañas: Calculadora y Herramientas
+
+F12. La página deja de ser un formulario largo y pasa a tener dos pestañas, que es el sitio donde
+entrarán comestibles, tópicos, mascotas, diario y recordatorios.
+
+- **Dos pestañas siempre visibles**, no solo cuando la segunda tenga contenido: son la
+  navegación de la app, no un extra. Calculadora lleva el formulario, el resultado y el
+  historial; Herramientas empieza con el conversor de unidades.
+- **Accesibilidad de manual**: `role="tab"`/`tabpanel`, `aria-selected` y `aria-controls`
+  sincronizados, una sola pestaña en el orden de tabulación y flechas izquierda/derecha, Inicio
+  y Fin para moverse. La activa se recuerda en `cbdPestana`.
+- **La barra de perfiles vive dentro de Calculadora** (es cosa del cálculo); el aviso legal, el
+  descargo y el pie quedan fuera de las dos pestañas y se ven siempre.
+- **Tokens nuevos** `--space-*` y `--font-*`. Se usan en lo nuevo y en lo que se toca; el resto
+  del CSS se migra en las fases siguientes, no de golpe.
+- **La trampa de impresión**: el panel inactivo se oculta con `hidden` y en papel no hay nada que
+  pulsar. `@media print` fuerza `display:block` en los paneles ocultos y esconde la barra. Sin
+  eso, imprimir desde Herramientas daba una hoja en blanco.
+
+### Verificación
+
+- **497 aserciones**, 0 fallos. Diecisiete nuevas sobre el shell (roles, paneles, teclado, tokens
+  y regla de impresión) y dos más que arrancan una instancia con `cbdPestana` guardada y
+  comprueban que abre en Herramientas con la calculadora intacta detrás.
+- **Visto, no supuesto:** capturas de Brave headless de las dos pestañas y PDF de impresión
+  estando en Herramientas. El documento sale con cabecera y sin hoja en blanco; el conversor
+  sigue funcionando oculto, como ya comprobaba la prueba de F05.
+
+### Archivos
+
+- `calculadora_cbd.html`
+- `tests/run.js`
+- `PLAN.md`
+- `README.md`
+- `README_ES.md`
+
+---
+
 ## v261209-0057 — El título de la pestaña deja de mentir
 
 El `<title>` se quedó congelado en `v261202-0017` mientras la app iba por la 0056: la pestaña del

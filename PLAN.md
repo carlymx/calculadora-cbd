@@ -26,9 +26,9 @@ cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 
 Si la caché de jsdom desapareciera: `cd tests && npm install`.
 
-**Lo siguiente es F12** (shell de pestañas). Antes de escribir código hay dos decisiones de F12
-sin respuesta, en §I.8: si el glosario se queda en el modal de Ayuda y si las pestañas se ven
-siempre. Un shell mal montado condiciona las seis funciones que vienen detrás.
+**Lo siguiente es F13** (calculadora de comestibles y recetas). El shell de pestañas (F12) ya está
+en pie: dos pestañas siempre visibles, la activa recordada en el navegador y el conversor mudado
+a *Herramientas*.
 
 **Publicación:** repositorio `carlymx/calculadora-cbd` con licencia MIT y GitHub Pages en
 <https://carlymx.github.io/calculadora-cbd/>. De `referencias/` se publica solo lo que
@@ -100,7 +100,8 @@ de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 | 1 | F01 aviso · F02 biodisponibilidad · F03 glosario · F04 historial · F05 conversor · F06 exportar · almacén | ✅ |
 | — | Perfiles, modo mostrador, panel de ajustes, tema y concentraciones múltiples | ✅ |
 | 2 | F07 experiencia · F08 objetivo · F09 titulación · F10 interacciones · F11 espectro | ✅ |
-| 3 | Shell de pestañas (F12) y herramientas F13–F15 | ⬜ |
+| 3 | Shell de pestañas (F12) | ✅ |
+| 3 | Herramientas F13–F15 | ⬜ |
 | 4 | Diario (F16), estadísticas (F17), recordatorios (F18) | ⬜ |
 
 Cobertura de las propuestas originales: **12 de 15**.
@@ -193,15 +194,18 @@ en `referencias/proyecto/DISENO-datos.md`.
 
 ## I.8 Pendiente inmediato
 
-**Fases 1 y 2 cerradas.** Lo siguiente es **F12: shell de pestañas**, el refactor estructural
-que desbloquea F13–F18 (herramientas, diario, estadísticas, recordatorios).
+**Fases 1, 2 y F12 cerradas.** Lo siguiente es **F13: calculadora de comestibles y recetas**, la
+primera herramienta que ocupa la pestaña nueva. Después F14 (tópicos) y F15 (mascotas), que
+comparten motor con ella.
 
-Propuesta para F12: empezar con **dos pestañas** (Calculadora / Herramientas), mover ahí el
-conversor, verificar que nada se rompe, y añadir el resto conforme se implementen. Un shell mal
-montado condiciona las seis funciones siguientes.
+**F12 quedó así (2026-12-09):** dos pestañas siempre visibles (Calculadora / Herramientas), el
+conversor mudado a Herramientas, la activa recordada en `localStorage`, navegación con flechas e
+Inicio/Fin, y el glosario donde estaba, en el modal de Ayuda. La barra de perfiles vive dentro de
+la pestaña Calculadora y el pie queda fuera de las dos.
 
-**Decisiones tomadas (2026-12-09):** el glosario se queda en el modal de Ayuda, las pestañas se
-ven siempre y el idioma es castellano único. Nada bloquea ya F12.
+**Trampa que dejó F12:** el panel inactivo se oculta con `hidden`, y en papel no hay nada que
+pulsar. `@media print` fuerza `display: block` en los paneles ocultos y esconde la barra; sin eso,
+imprimir desde Herramientas entregaría una hoja en blanco.
 
 ## I.9 Trampas conocidas (han costado tiempo)
 
@@ -389,11 +393,11 @@ historial (F04) y la exportación (F06) tienen que guardar los campos nuevos.
 ### Grupo C — Nuevos modos y vistas (M–L)
 
 Aquí la página deja de ser "un formulario" y pasa a ser "una app con pestañas".
-Requiere el **shell de pestañas (F12)** como trabajo previo.
+El **shell de pestañas (F12)** ya está hecho: las herramientas se añaden dentro.
 
 | ID | Funcionalidad | Esf. | Util. | Depende de | Dónde vive |
 |----|---------------|------|-------|-----------|-----------|
-| **F12** | Shell de pestañas + tokens de componente | L | Alta (habilitador) | — | Estructura general |
+| **F12** ✅ | Shell de pestañas + tokens de componente | L | Alta (habilitador) | — | Estructura general |
 | **F13** | Calculadora de comestibles y recetas | M | Alta | F12 | Pestaña *Herramientas* |
 | **F14** | Calculadora de tópicos | M | Media | F12, F13 (motor común) | Pestaña *Herramientas* |
 | **F15** | Calculadora para mascotas | M | Media | F12, F13 | Pestaña *Herramientas* (modo aparte) |
@@ -449,10 +453,10 @@ ninguna de estas preguntas, no merece pestaña; va dentro de otra.
 - **F15 (mascotas) es sub-modo, no pestaña.** Comparte toda la mecánica de concentración
   con F13/F14; lo único distinto son los factores y un aviso legal más duro.
 
-**Sistema visual.** F12 introduce los tokens que faltan (`--space-*`, `--font-*`,
-`--radius-sm/lg`, estados `:focus-visible`, `.card`, `.fieldset`, `.chip`, `.tabbar`) y
-una única función `renderTab()`. Todo lo del Grupo C usa esos tokens; nada de estilos
-inline nuevos salvo casos justificados.
+**Sistema visual.** F12 dejó los tokens de espaciado y tipografía (`--space-*`, `--font-*`) y la
+barra de pestañas; faltan `--radius-sm/lg`, los estados `:focus-visible` en el resto de
+controles, `.card`, `.fieldset` y `.chip`, que se irán añadiendo al tocar cada bloque. Nada de
+estilos inline nuevos salvo casos justificados.
 
 ---
 
@@ -518,9 +522,9 @@ campos; ninguna combinación de opciones produce una cifra sin justificación vi
 
 ### Fase 3 — Shell de pestañas + Herramientas
 
-- **F12** shell y tokens (refactor visual, sin features nuevas). Primer paso acordado: dos
-  pestañas (Calculadora / Herramientas) con el conversor movido; el resto se añade al
-  implementarlo. Decisiones de F12 ya tomadas: §I.8.
+- **F12 ✅** shell y tokens (refactor visual, sin features nuevas): dos pestañas siempre
+  visibles con el conversor mudado a Herramientas, barra de perfiles dentro de Calculadora,
+  navegación con flechas e Inicio/Fin, y la activa recordada en `localStorage`. Ver §I.8.
 - **F13 → F14 → F15** sobre el mismo motor de concentración.
 
 **Criterio de cierre:** navegación por teclado entre pestañas, estado de la pestaña
@@ -604,7 +608,7 @@ fuente, no entra (o entra como texto cualitativo, nunca como número).
 
 La lista que originó todo esto, sin editar, antes de clasificarla por esfuerzo y utilidad
 (§II.3 y §II.4). Se conserva para no perder el punto de partida: quince propuestas de las que
-se han cerrado doce, más dos que no estaban (F00 y F12).
+se han cerrado trece, más dos que no estaban (F00 y F12).
 
 Basándome en las calculadoras y apps de referencia que ya existen en el mercado, he preparado una lista de funcionalidades que podrían aportar un valor real a tu herramienta. Las he agrupado en bloques para que sea más fácil decidir.
 
@@ -637,5 +641,5 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 ---
 
 *Última actualización: 2026-12-09. Publicado en <https://github.com/carlymx/calculadora-cbd>
-con licencia MIT. Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de pestañas),
-desbloqueado: las decisiones de F12 están tomadas (§I.8).*
+con licencia MIT. Fases 0, 1 y 2 cerradas, y con ellas F12 (shell de pestañas); lo siguiente
+es **F13** (comestibles y recetas), dentro de la pestaña Herramientas (§I.8).*

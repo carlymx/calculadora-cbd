@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Calculadora de dosis de CBD · v261209-0057</title>
+<title>Calculadora de dosis de CBD · v261209-0058</title>
 <meta name="description" content="Calculadora orientativa de dosis de CBD por peso, vía de administración y objetivo. No sustituye el consejo médico.">
 <style>
   :root {
@@ -13,6 +13,11 @@
     --border: #cbd5e1; --warning-bg: #fef3c7; --warning-text: #92400e;
     --danger-bg: #fee2e2; --danger-text: #991b1b;
     --shadow: 0 4px 6px -1px rgba(0,0,0,0.07); --radius: 12px; --input-bg: #ffffff;
+    /* Escala de espaciado y tipografía (F12). Se usa en lo nuevo y en lo que se
+       toca; el resto del CSS se migra poco a poco, no de golpe. */
+    --space-1: .35rem; --space-2: .6rem; --space-3: 1rem; --space-4: 1.5rem;
+    --space-5: 2rem; --space-6: 3rem;
+    --font-xs: .78rem; --font-sm: .85rem; --font-base: .95rem; --font-lg: 1.1rem;
     --input-border: #7d8a9c;
     color-scheme: light;
   }
@@ -51,6 +56,25 @@
   .help-toggle { background: var(--primary); color: var(--on-primary); }
   #ajustesToggle { padding: .5rem .8rem; }
   .help-toggle:hover { background: var(--primary-hover); }
+
+  /* F12 · Shell de pestañas. Siempre visibles: son la navegación de la app, no
+     un extra que aparece cuando la segunda pestaña tenga contenido. */
+  .pestanas {
+    display: flex; gap: var(--space-1); margin: var(--space-4) 0 var(--space-4);
+    border-bottom: 2px solid var(--border);
+  }
+  .pestana {
+    background: none; border: none; border-bottom: 3px solid transparent;
+    margin-bottom: -2px; padding: var(--space-2) var(--space-3);
+    font-family: inherit; font-size: var(--font-base); font-weight: 600;
+    color: var(--text-secondary); cursor: pointer; border-radius: 8px 8px 0 0;
+    transition: color .2s, background .2s, border-color .2s;
+  }
+  .pestana:hover { color: var(--text); background: var(--bg); }
+  .pestana[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+  .pestana:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .pestana-panel:focus-visible { outline: none; }
+  .pestana-panel > :first-child { margin-top: 0; }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
   .full { grid-column: 1 / -1; }
@@ -598,6 +622,12 @@
     }
     #results { display: block !important; margin-top: 0; }
 
+    /* Las pestañas ocultan un panel con `hidden`. En papel no hay nada que
+       pulsar: si se imprime desde Herramientas, el documento saldría en blanco.
+       Se muestran los dos paneles y se quita la navegación. */
+    .pestanas { display: none !important; }
+    .pestana-panel[hidden] { display: block !important; }
+
     body.con-plan header, body.con-plan #results { display: none !important; }
     body.con-plan #planImpreso {
       display: block !important; padding: 14mm 12mm 9mm;
@@ -732,6 +762,18 @@
     <span class="lb-icon" aria-hidden="true">⚠️</span>
     <p class="lb-text"><span id="legalBannerText"><strong>Herramienta informativa.</strong> No sustituye el consejo médico ni sirve para diagnosticar o tratar. <strong>No debe usarse en menores de 18 años</strong> salvo indicación y supervisión médica. </span><button type="button" class="lb-link" id="legalMore">Leer por qué</button></p>
   </div>
+
+  <!-- F12 · Dos pestañas desde ya: la calculadora y el sitio donde crecerán las
+       herramientas. Se ven siempre, aunque la segunda tenga poco dentro. -->
+  <div class="pestanas" role="tablist" aria-label="Secciones de la aplicación">
+    <button type="button" class="pestana" role="tab" id="pestCalculadora"
+            aria-controls="panelCalculadora" aria-selected="true" tabindex="0">🧮 Calculadora</button>
+    <button type="button" class="pestana" role="tab" id="pestHerramientas"
+            aria-controls="panelHerramientas" aria-selected="false" tabindex="-1">🧰 Herramientas</button>
+  </div>
+
+  <section class="pestana-panel" id="panelCalculadora" role="tabpanel"
+           aria-labelledby="pestCalculadora" tabindex="0">
 
   <!-- Perfiles: quién usa la calculadora. El modo mostrador no escribe nada. -->
   <div class="perfil-barra" id="perfilBarra">
@@ -917,6 +959,11 @@
     </div>
   </details>
 
+  </section>
+
+  <section class="pestana-panel" id="panelHerramientas" role="tabpanel"
+           aria-labelledby="pestHerramientas" tabindex="0" hidden>
+
   <details class="util" id="conversor">
     <summary>
       <span>🧮 Conversor de unidades</span>
@@ -956,6 +1003,8 @@
       miligramos con precisión.</p>
     </div>
   </details>
+
+  </section>
 
   <div id="planImpreso"><article id="planSalida" class="doc"></article></div>
 
@@ -1451,7 +1500,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0057';
+  var APP_VERSION = 'v261209-0058';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
@@ -4810,6 +4859,57 @@
     });
   }
 
+  /* F12 · Pestañas. Patrón WAI-ARIA: una sola pestaña en el orden de tabulación
+     y flechas (más Inicio/Fin) para moverse. La activa se recuerda en este
+     navegador; el panel que no toca se oculta con `hidden`, no con estilos. */
+  function initPestanas() {
+    var barra = document.querySelector('.pestanas');
+    if (!barra) return;
+    var tabs = [].slice.call(barra.querySelectorAll('[role="tab"]'));
+    if (!tabs.length) return;
+
+    function panelDe(tab) {
+      var id = tab.getAttribute('aria-controls');
+      return id ? document.getElementById(id) : null;
+    }
+
+    function activar(tab, recordar) {
+      tabs.forEach(function (t) {
+        var activa = t === tab;
+        var panel = panelDe(t);
+        t.setAttribute('aria-selected', activa ? 'true' : 'false');
+        t.tabIndex = activa ? 0 : -1;
+        if (panel) panel.hidden = !activa;
+      });
+      if (!recordar) return;
+      try { localStorage.setItem('cbdPestana', tab.id); } catch (e) { /* modo privado */ }
+    }
+
+    var porId = function (id) {
+      for (var i = 0; i < tabs.length; i++) if (tabs[i].id === id) return tabs[i];
+      return null;
+    };
+
+    var guardada = null;
+    try { guardada = localStorage.getItem('cbdPestana'); } catch (e) { /* sin almacén */ }
+    activar(porId(guardada) || tabs[0], false);
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { activar(tab, true); });
+      tab.addEventListener('keydown', function (e) {
+        var destino = null;
+        if (e.key === 'ArrowRight') destino = tabs[(i + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft') destino = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') destino = tabs[0];
+        else if (e.key === 'End') destino = tabs[tabs.length - 1];
+        if (!destino) return;
+        e.preventDefault();
+        activar(destino, true);
+        destino.focus();
+      });
+    });
+  }
+
   function initAcerca() {
     /* El título también sale de APP_VERSION: si no, se queda con la versión
        del día que se escribió el HTML y la pestaña del navegador miente. */
@@ -4826,6 +4926,7 @@
     try {
       almacenCargar();
       initTheme();
+      initPestanas();
       initLegal();
       initPerfiles();
       initAjustes();
