@@ -34,7 +34,7 @@ que coincidir.
 - Teclado, foco del modal, tema y persistencia.
 - Higiene: nada de `NaN`, `undefined`, estilos inline ni ids duplicados.
 
-## Bloques (461 comprobaciones)
+## Bloques (464 comprobaciones)
 
 | Bloques | Cubre |
 |---|---|

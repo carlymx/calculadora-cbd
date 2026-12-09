@@ -7,6 +7,34 @@ no se usa.
 
 ---
 
+## v261209-0052 — «Buscar actualizaciones» deja de ser un botón mudo
+
+El repositorio ya está publicado, así que el botón de Ajustes hace lo que promete: al pulsarlo
+—y solo al pulsarlo— pide el HTML publicado y compara su `APP_VERSION` con el de la copia que
+tienes abierta.
+
+- Lee el `APP_VERSION` del fichero publicado en `raw.githubusercontent.com`, no de un fichero
+  de versión aparte: no puede desincronizarse.
+- Tres respuestas: misma versión, una más nueva (avisa de recargar, sin perder datos) y una
+  publicada más antigua que la tuya.
+- Sin `fetch` o sin red lo dice y no finge. El resto de la app sigue sin tocar la red.
+
+### Fuentes
+
+Ninguna cifra clínica nueva. El formato `vYYMMDD-NNNN` es comparable como cadena: misma
+longitud y orden lexicográfico igual al cronológico.
+
+### Verificación
+
+- **464 aserciones**, 0 fallos. Tres simulan `fetch` para cubrir «más nueva», «la misma» y
+  «sin red»; la cuarta comprueba que al pulsar se anuncia la búsqueda.
+
+### Archivos
+
+- `calculadora_cbd.html`
+
+---
+
 ## v261209-0051 — Letra más grande en las dos hojas
 
 La guía cabía en dos páginas con media de sobra, y la ficha del plan tenía espacio de resto.

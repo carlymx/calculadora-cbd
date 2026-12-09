@@ -1098,10 +1098,12 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('y lo borra', A.historialVisible().length === 0);
   ok('sin tocar el perfil', A.perfiles().length === 1 && A.perfiles()[0].id === 'p_copia');
 
+  /* Comprobación de versiones: aquí solo el arranque; las respuestas se prueban
+     al final, con `fetch` simulado y sin red. */
+  window.fetch = () => new Promise(() => {});
   q('ajBuscar').click();
-  ok('sin repositorio lo dice en lugar de fingir',
-     /repositorio/.test(txt('ajMensaje')) && /No descarga/.test(txt('ajMensaje')),
-     txt('ajMensaje'));
+  ok('al pulsar, anuncia que está buscando',
+     /Buscando la última versión/.test(txt('ajMensaje')), txt('ajMensaje'));
 
   q('ajCopiarVersion').click();
   ok('copiar versión entrega la del código', copiado === window.cbdAppVersion, copiado);
@@ -1604,9 +1606,32 @@ window.addEventListener('load', () => setTimeout(() => {
         ok('y el documento se guardó ya en el esquema actual',
            JSON.parse(w3.localStorage.getItem('cbd:d')).schema === 3);
 
-        console.log('\n──────────────────────────────');
-        console.log(`  ${pass} OK · ${fail} FALLOS`);
-        process.exit(fail === 0 ? 0 : 1);
+        /* Comprobación de versiones con `fetch` simulado: tres respuestas. */
+        const mensajeAjustes = () => d3.getElementById('ajMensaje').textContent;
+        const simularVersion = (html, siguiente) => {
+          w3.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(html) });
+          d3.getElementById('ajBuscar').click();
+          setTimeout(siguiente, 20);
+        };
+
+        simularVersion("var APP_VERSION = 'v999999-9999';", () => {
+          ok('una versión publicada más nueva se anuncia',
+             /v999999-9999/.test(mensajeAjustes()), mensajeAjustes());
+          simularVersion("var APP_VERSION = '" + w3.cbdAppVersion + "';", () => {
+            ok('la misma versión se reconoce como la última',
+               /última versión/.test(mensajeAjustes()), mensajeAjustes());
+            w3.fetch = () => Promise.reject(new Error('sin red'));
+            d3.getElementById('ajBuscar').click();
+            setTimeout(() => {
+              ok('sin red lo dice y no finge',
+                 /No se pudo comprobar/.test(mensajeAjustes()), mensajeAjustes());
+
+              console.log('\n──────────────────────────────');
+              console.log(`  ${pass} OK · ${fail} FALLOS`);
+              process.exit(fail === 0 ? 0 : 1);
+            }, 20);
+          });
+        });
       }, 60));
     }, 60));
   }, 60));

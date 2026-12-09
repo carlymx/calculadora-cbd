@@ -1413,11 +1413,13 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0051';
+  var APP_VERSION = 'v261209-0052';
 
-  /* Cuando exista repositorio, aquí irá la URL de la última release. Mientras
-     sea null, el botón «Buscar actualizaciones» lo dice en vez de fingir. */
-  var REPO_ACTUALIZACIONES = null;
+  /* Comprobación de versiones. Lee el `APP_VERSION` del HTML publicado: no hay
+     un fichero de versión aparte que pueda desincronizarse. Solo se pide al
+     pulsar el botón; el resto de la app no toca la red. */
+  var REPO_ACTUALIZACIONES =
+    'https://raw.githubusercontent.com/carlymx/calculadora-cbd/main/calculadora_cbd.html';
 
   var CLAVE_AVISO = 'cbd-aviso';
   var AVISO_VERSION = '1';
@@ -3912,15 +3914,37 @@
   }
 
   function buscarActualizaciones() {
-    if (!REPO_ACTUALIZACIONES) {
-      avisarAjustes('Todavía no hay un repositorio publicado. Cuando lo haya, este botón ' +
-        'consultará la última versión y dirá si hay una más nueva. No descarga ni instala nada.');
+    if (typeof fetch !== 'function') {
+      avisarAjustes('Este navegador no permite comprobar actualizaciones. La última versión ' +
+        'está en github.com/carlymx/calculadora-cbd.', true);
       return;
     }
-    /* Camino previsto cuando exista repositorio: consultar la última release y
-       compararla con APP_VERSION. Mientras no esté escrito, se dice. */
-    avisarAjustes('La comprobación aún no está implementada. Esta es la versión ' +
-                  APP_VERSION + '.', true);
+    avisarAjustes('Buscando la última versión publicada…');
+    fetch(REPO_ACTUALIZACIONES, { cache: 'no-store' })
+      .then(function (respuesta) {
+        if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+        return respuesta.text();
+      })
+      .then(function (texto) {
+        var encontrada = /APP_VERSION\s*=\s*'([^']+)'/.exec(texto);
+        if (!encontrada) throw new Error('sin versión');
+        var publicada = encontrada[1];
+        /* `vYYMMDD-NNNN` está pensado para compararse como cadena: misma
+           longitud y orden lexicográfico igual al cronológico. */
+        if (publicada === APP_VERSION) {
+          avisarAjustes('Tienes la última versión publicada (' + APP_VERSION + ').');
+        } else if (publicada > APP_VERSION) {
+          avisarAjustes('Hay una versión más nueva: ' + publicada + '. Recarga la página para ' +
+            'usarla; tus datos se conservan. Estás en ' + APP_VERSION + '.');
+        } else {
+          avisarAjustes('La publicada (' + publicada + ') es anterior a la tuya (' + APP_VERSION +
+            '): no hay nada que actualizar.');
+        }
+      })
+      .catch(function () {
+        avisarAjustes('No se pudo comprobar: sin conexión o GitHub no responde. ' +
+          'Sigues en ' + APP_VERSION + '.', true);
+      });
   }
 
   function initAjustes() {

@@ -6,7 +6,7 @@
 Punto de entrada para retomar el proyecto sin historial de conversación.
 
 - **Fecha de este estado:** 2026-12-09
-- **Versión actual:** `v261209-0051` (`calculadora_cbd.html`)
+- **Versión actual:** `v261209-0052` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
 ## 0. Cómo retomar en una sesión nueva
@@ -20,7 +20,7 @@ cd ~/Documentos/GitHub/calculadora-cbd
 git log --oneline | head -5          # qué se hizo por última vez
 xdg-open calculadora_cbd.html        # abrir la app (doble clic también vale)
 
-# las 461 comprobaciones, sin instalar nada (jsdom ya está en la caché)
+# las 464 comprobaciones, sin instalar nada (jsdom ya está en la caché)
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
@@ -68,7 +68,7 @@ orientativo, nunca prescriptivo.
 | `LICENSE` | MIT (ver §I.7) |
 | `README.md` | Presentación del proyecto en inglés |
 | `README_ES.md` | La misma presentación en castellano |
-| `tests/` | 461 comprobaciones automáticas con jsdom |
+| `tests/` | 464 comprobaciones automáticas con jsdom |
 | `referencias/` | Documentación de apoyo: guía clínica, comparativa de calculadoras, ingeniería inversa de The Tree, documentos de producto |
 | `referencias/proyecto/` | `DISENO-datos.md`, `INVESTIGACION-pauta-y-vias.md`, `PRUEBA-MANUAL.md`, `REVISION-general-0016.md` |
 
@@ -82,14 +82,14 @@ Desde la raíz del repositorio:
 # abrir (equivale a doble clic; index.html solo redirige aquí)
 xdg-open calculadora_cbd.html
 
-# las 461 comprobaciones; sin argumento prueba calculadora_cbd.html
+# las 464 comprobaciones; sin argumento prueba calculadora_cbd.html
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
 `npm install` dentro de `tests/` solo hace falta la primera vez o si se pierde la caché de
 jsdom; `npm test` también vale, pero exige `node_modules` local.
 
-**Estado ahora:** `461 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
+**Estado ahora:** `464 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
 de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 
 ## I.4 Estado del proyecto
@@ -184,6 +184,7 @@ en `referencias/proyecto/DISENO-datos.md`.
 | Perfil de mostrador | **Una opción más del selector**, no un botón aparte. No escribe nada; su historial vive en memoria. Imprime, pero no copia ni descarga |
 | Red | Ninguna, salvo el botón explícito de actualizaciones |
 | Licencia | **MIT** (`LICENSE`), también para textos clínicos y referencias; el material de terceros conserva la suya |
+| Actualizaciones | El botón de Ajustes lee el `APP_VERSION` del HTML publicado, y solo al pulsarlo |
 | Recordatorios | Aviso honesto del límite del navegador; nunca prometer fiabilidad |
 
 ## I.8 Pendiente inmediato
@@ -201,9 +202,6 @@ montado condiciona las seis funciones siguientes.
 2. **[F12]** ¿Las pestañas se ven siempre o solo cuando la segunda tiene contenido? Propuesta: siempre.
 3. ¿Idioma único castellano, o se prepara el texto para traducir más adelante? Propuesta:
    castellano único: no hay build ni infraestructura de i18n y sería un coste sin beneficio.
-
-Tras publicar: escribir la comprobación de versiones. `REPO_ACTUALIZACIONES` sigue en `null` y
-el botón «Buscar actualizaciones» ya declara que no hay repositorio, en vez de fingir.
 
 ## I.9 Trampas conocidas (han costado tiempo)
 
