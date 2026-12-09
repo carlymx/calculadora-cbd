@@ -7,6 +7,31 @@ no se usa.
 
 ---
 
+## v261209-0056 — El aviso de actualizaciones, en su sección; la guía impresa, sin «Acerca de»
+
+Dos cosas que no se veían hasta probarlas.
+
+- En **Ajustes**, la respuesta de «Buscar actualizaciones» salía en la sección de Datos, entre
+  exportar e importar. Ahora tiene su propio aviso bajo los botones de Actualizaciones; el de
+  Datos sigue para lo suyo y no se toca.
+- La **hoja informativa** ya no clona el bloque «Acerca de»: era el que dejaba una línea suelta y
+  gastaba una hoja casi vacía. La atribución pasa a una línea bajo el título de la guía, que no
+  puede quedar huérfana. La Ayuda en pantalla lo conserva tal cual.
+- La guía termina sin margen colgando: un margen que no cabe es una página en blanco asegurada.
+
+### Verificación
+
+- **477 aserciones**, 0 fallos. Una comprueba que el aviso de actualizaciones no escribe en la
+  sección de Datos; otra, que el bloque «Acerca de» no llega a la hoja impresa.
+- **Medido, no supuesto:** impresión a PDF con Brave a zoom 0,60–1,00. El caso que dejaba una
+  cuarta hoja con dos líneas pasa a tres páginas; en los demás no aparece hoja vacía.
+
+### Archivos
+
+- `calculadora_cbd.html`
+
+---
+
 ## v261209-0055 — La guía impresa no gasta una hoja por la atribución
 
 La sección «Acerca de» que entró en la 0054 cabía justa: en la hoja informativa saltaba a página

@@ -667,11 +667,10 @@
        páginas segunda y siguientes no empiezan pegadas al borde. */
     #planSalida .doc-cap { page-break-inside: avoid; }
     #planSalida .doc-cap + .doc-cap { padding-top: 5mm; }
-    /* La última sección no salta de página por una línea: usa el hueco que
-       quede. Un bloque corto no debe costar una hoja entera. */
-    #planSalida .doc-guia .doc-cap:last-child {
-      page-break-inside: auto; orphans: 2; widows: 2;
-    }
+    /* Sin margen colgando al final: un margen que no cabe es una página en
+       blanco asegurada. */
+    #planSalida .doc-guia > :last-child { margin-bottom: 0; }
+    #planSalida .doc-guia-meta { font-size: 8pt; color: #555; margin: -.5rem 0 .7rem; }
     #planSalida .doc-guia-title {
       font-size: 16pt; letter-spacing: 0; text-transform: none; color: #111;
       border-bottom: 2px solid #111; margin: 0 0 .8rem; padding-bottom: .2rem;
@@ -1190,13 +1189,15 @@
         hepática o pretendes usar CBD en un menor, consulta antes con tu médico.
       </div>
 
-      <h3>Acerca de</h3>
-      <p>Calculadora de CBD <strong id="ayudaVersion"></strong> · © 2026
-        <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a> · licencia MIT ·
-        <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">github.com/carlymx/calculadora-cbd</a>.
-        Herramienta informativa: no diagnostica, no trata ni sustituye al consejo médico. Se ejecuta
-        en tu navegador y no envía datos; la única consulta de red es la de «Buscar actualizaciones»,
-        y solo al pulsarla.</p>
+      <section data-sin-imprimir="1" aria-label="Acerca de esta calculadora">
+        <h3>Acerca de</h3>
+        <p>Calculadora de CBD <strong id="ayudaVersion"></strong> · © 2026
+          <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a> · licencia MIT ·
+          <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">github.com/carlymx/calculadora-cbd</a>.
+          Herramienta informativa: no diagnostica, no trata ni sustituye al consejo médico. Se ejecuta
+          en tu navegador y no envía datos; la única consulta de red es la de «Buscar actualizaciones»,
+          y solo al pulsarla.</p>
+      </section>
 
     </div>
 
@@ -1283,6 +1284,7 @@
         <a class="btn-mini" id="ajRepo" href="https://github.com/carlymx/calculadora-cbd"
            target="_blank" rel="noopener">↗ Ver el repositorio</a>
       </div>
+      <p class="aj-mensaje is-hidden" id="ajMensajeAct" aria-live="polite"></p>
 
       <h3>Acerca de</h3>
       <p>Calculadora de CBD <strong id="ajVersion"></strong> (<span id="ajEsquema"></span>).
@@ -1449,7 +1451,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0055';
+  var APP_VERSION = 'v261209-0056';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
@@ -3130,6 +3132,13 @@
     clon.removeAttribute('tabindex');
     clon.removeAttribute('aria-label');
 
+    /* El «Acerca de» no se imprime: era lo que empujaba una línea a la hoja
+       siguiente y gastaba una página. La atribución va bajo el título. */
+    var sinImprimir = clon.querySelectorAll('[data-sin-imprimir]');
+    for (var si = 0; si < sinImprimir.length; si++) {
+      sinImprimir[si].parentNode.removeChild(sinImprimir[si]);
+    }
+
     /* El glosario de pantalla es una lista de definiciones: término en una
        línea y definición debajo. En papel eso gasta el doble de líneas, así que
        se aplasta a «TÉRMINO: definición». Solo aquí; la Ayuda no cambia. */
@@ -3169,7 +3178,10 @@
     if (abierto) cuerpo += '</div>';
 
     return '<section class="doc-guia">' +
-      '<h2 class="doc-guia-title">Sobre el CBD</h2>' + cuerpo + '</section>';
+      '<h2 class="doc-guia-title">Sobre el CBD</h2>' +
+      '<p class="doc-guia-meta">Calculadora de CBD ' + APP_VERSION + ' · © 2026 CaRLymx · ' +
+      'licencia MIT · github.com/carlymx/calculadora-cbd</p>' +
+      cuerpo + '</section>';
   }
 
   /* La hoja impresa: mismo cálculo, presentación de documento. Se genera
@@ -3821,6 +3833,14 @@
     prepararActualizaciones();
   }
 
+  function avisarActualizaciones(mensaje, esError) {
+    var m = el('ajMensajeAct');
+    if (!m) return;
+    m.textContent = mensaje || '';
+    m.classList.toggle('is-hidden', !mensaje);
+    m.classList.toggle('aj-error', !!esError);
+  }
+
   function avisarAjustes(mensaje, esError) {
     var m = el('ajMensaje');
     if (!m) return;
@@ -3990,11 +4010,11 @@
   function buscarActualizaciones() {
     var ctx = contextoApp();
     if (typeof fetch !== 'function') {
-      avisarAjustes('Este navegador no permite comprobar actualizaciones. La última versión ' +
+      avisarActualizaciones('Este navegador no permite comprobar actualizaciones. La última versión ' +
         'está en ' + URL_REPO + '.', true);
       return;
     }
-    avisarAjustes('Buscando la última versión publicada…');
+    avisarActualizaciones('Buscando la última versión publicada…');
     fetch(REPO_ACTUALIZACIONES, {
       cache: 'no-store',
       headers: { Accept: 'application/vnd.github.raw' }
@@ -4011,24 +4031,24 @@
         /* `vYYMMDD-NNNN` está pensado para compararse como cadena: misma
            longitud y orden lexicográfico igual al cronológico. */
         if (publicada === APP_VERSION) {
-          avisarAjustes('Tienes la última versión publicada (' + APP_VERSION + ').');
+          avisarActualizaciones('Tienes la última versión publicada (' + APP_VERSION + ').');
         } else if (publicada > APP_VERSION) {
           if (ctx === 'otro') {
-            avisarAjustes('La última publicada es ' + publicada + ' y esta copia es ' +
+            avisarActualizaciones('La última publicada es ' + publicada + ' y esta copia es ' +
               APP_VERSION + '. No viene del repositorio oficial: si no la mantienes tú, avisa a ' +
               'quien la sirva.', true);
           } else {
-            avisarAjustes('Hay una versión más nueva: ' + publicada + '. Usa «Descargar» o ' +
+            avisarActualizaciones('Hay una versión más nueva: ' + publicada + '. Usa «Descargar» o ' +
               'recarga la página; tus datos se conservan. Estás en ' + APP_VERSION + '.');
             if (descargar) descargar.classList.remove('is-hidden');
           }
         } else {
-          avisarAjustes('La publicada (' + publicada + ') es anterior a la tuya (' + APP_VERSION +
+          avisarActualizaciones('La publicada (' + publicada + ') es anterior a la tuya (' + APP_VERSION +
             '): no hay nada que actualizar.');
         }
       })
       .catch(function () {
-        avisarAjustes('No se pudo comprobar: sin conexión o GitHub no responde. ' +
+        avisarActualizaciones('No se pudo comprobar: sin conexión o GitHub no responde. ' +
           'Sigues en ' + APP_VERSION + '.', true);
       });
   }
@@ -4043,6 +4063,7 @@
       var caja = el('ajPreview');
       if (caja) caja.classList.add('is-hidden');
       avisarAjustes('');
+      avisarActualizaciones('');
 
       var msgConc = el('ajConcMsg');
       if (msgConc) { msgConc.textContent = ''; msgConc.classList.add('is-hidden'); }

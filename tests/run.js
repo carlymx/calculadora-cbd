@@ -1110,8 +1110,10 @@ window.addEventListener('load', () => setTimeout(() => {
      al final, con `fetch` simulado y sin red. */
   window.fetch = () => new Promise(() => {});
   q('ajBuscar').click();
-  ok('al pulsar, anuncia que está buscando',
-     /Buscando la última versión/.test(txt('ajMensaje')), txt('ajMensaje'));
+  ok('al pulsar, anuncia que está buscando en su propia sección',
+     /Buscando la última versión/.test(txt('ajMensajeAct')), txt('ajMensajeAct'));
+  ok('y no escribe en el aviso de la sección de datos',
+     !/Buscando/.test(txt('ajMensaje')), txt('ajMensaje'));
 
   /* De dónde viene la copia: se decide con la URL, sin red. */
   ok('reconoce la copia oficial de GitHub Pages',
@@ -1139,9 +1141,6 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('el enlace al repositorio se lee como la URL, para que no se pierda al imprimir',
      enlaceRepo && enlaceRepo.textContent === 'github.com/carlymx/calculadora-cbd',
      enlaceRepo && enlaceRepo.textContent);
-  const cssFuentes = [].slice.call(doc.querySelectorAll('style')).map(n => n.textContent).join('');
-  ok('la última sección de la guía puede partirse y no gasta una hoja por una línea',
-     /\.doc-cap:last-child[^}]*page-break-inside:\s*auto/.test(cssFuentes));
 
   q('ajCopiarVersion').click();
   ok('copiar versión entrega la del código', copiado === window.cbdAppVersion, copiado);
@@ -1535,12 +1534,12 @@ window.addEventListener('load', () => setTimeout(() => {
   const guia44 = q('planSalida').querySelector('.doc-guia');
   ok('al marcarla aparece la hoja informativa', !!guia44);
   ok('con su título', /Sobre el CBD/.test(txt('planSalida')) && !!guia44.querySelector('.doc-guia-title'));
-  ok('y las diez secciones de la ayuda', guia44.querySelectorAll('h3').length === 10,
+  ok('y las nueve secciones de la ayuda', guia44.querySelectorAll('h3').length === 9,
      guia44.querySelectorAll('h3').length);
   ok('es la misma guía, no un resumen aparte',
      /¿Qué es el CBD\?/.test(flatText(guia44)) && /Interacciones medicamentosas/.test(flatText(guia44)));
   ok('y va agrupada por secciones, para que ninguna página empiece pegada',
-     guia44.querySelectorAll('.doc-cap').length === 10,
+     guia44.querySelectorAll('.doc-cap').length === 9,
      guia44.querySelectorAll('.doc-cap').length);
   ok('el glosario va en una línea por término',
      guia44.querySelectorAll('.doc-def').length > 0 && !guia44.querySelector('dl.glosario'),
@@ -1645,7 +1644,7 @@ window.addEventListener('load', () => setTimeout(() => {
            JSON.parse(w3.localStorage.getItem('cbd:d')).schema === 3);
 
         /* Comprobación de versiones con `fetch` simulado: tres respuestas. */
-        const mensajeAjustes = () => d3.getElementById('ajMensaje').textContent;
+        const mensajeAjustes = () => d3.getElementById('ajMensajeAct').textContent;
         const simularVersion = (html, siguiente) => {
           w3.fetch = () => Promise.resolve({ ok: true, text: () => Promise.resolve(html) });
           d3.getElementById('ajBuscar').click();
