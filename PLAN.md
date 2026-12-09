@@ -672,9 +672,5 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 ---
 
-Dime qué bloques o funcionalidades concretas te parecen más interesantes (puedes elegir varias) y empezamos a integrarlas en el código.
-
----
-
 *Última actualización: 2026-12-09. Estado: fases 0, 1 y 2 cerradas; lo siguiente es **F12**
 (shell de pestañas).*
