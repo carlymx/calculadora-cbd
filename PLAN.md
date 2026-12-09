@@ -1,13 +1,12 @@
 # PLAN — Calculadora de CBD
 
-> **Documento único de contexto y hoja de ruta.** Antes eran tres ficheros
-> (`CONTEXTO.md`, `PLAN.md` y `posibles mejoras.md`); se fusionaron al publicar el
-> repositorio. Si algo de aquí contradice a otro documento, manda este.
+> **Documento único de contexto y hoja de ruta.** Si algo de aquí contradice a otro
+> documento, manda este.
 
 Punto de entrada para retomar el proyecto sin historial de conversación.
 
 - **Fecha de este estado:** 2026-12-09
-- **Versión publicada:** `v261209-0051` (`calculadora_cbd.html`)
+- **Versión actual:** `v261209-0051` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
 ## 0. Cómo retomar en una sesión nueva
@@ -27,26 +26,14 @@ cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 
 Si la caché de jsdom desapareciera: `cd tests && npm install`.
 
-**Lo siguiente es F12** (shell de pestañas). Antes de escribir código hay dos decisiones del
-usuario sin respuesta, en §I.8: si el glosario se queda en el modal de Ayuda y si las pestañas
-se ven siempre. Un shell mal montado condiciona las seis funciones que vienen detrás.
+**Lo siguiente es F12** (shell de pestañas). Antes de escribir código hay dos decisiones de F12
+sin respuesta, en §I.8: si el glosario se queda en el modal de Ayuda y si las pestañas se ven
+siempre. Un shell mal montado condiciona las seis funciones que vienen detrás.
 
-**Estado de la publicación:** repositorio local con dos commits, **sin remoto todavía**. `gh`
-está roto en esta máquina (`ModuleNotFoundError: No module named 'git'`). Pendiente:
-
-1. Crear el repositorio en GitHub y empujar (`gh repo create calculadora-cbd --public
-   --source=. --push`, o a mano).
-2. Confirmar el usuario de GitHub: los dos README dan por hecho `carlymx.github.io`, sin
-   comprobarlo.
-3. Decidir la licencia. Ahora no hay ninguna, que por defecto significa «todos los derechos
-   reservados».
-4. Decidir si `referencias/thetree/` se publica: GitHub Pages lo servirá tal cual si está en el
-   repositorio.
-
-**Lo que no se toca:** `~/Escritorio/Calculadora CBD/`. Es el taller viejo. Conserva `BackUps/`
-(39 ficheros, hasta `v261209-0051`), que es la única copia de las versiones anteriores al
-repositorio, y sus propios `CONTEXTO.md` y `PLAN.md`, superados por este documento. Está ahí
-para consultar una versión antigua, nada más.
+**Pendiente de decidir antes de publicar:** la licencia (ahora no hay ninguna, que por defecto
+significa «todos los derechos reservados»), si `referencias/thetree/` se publica (GitHub Pages
+lo sirve tal cual si está en el repositorio) y confirmar el usuario de GitHub (los dos README
+dan por hecho `carlymx.github.io`).
 
 ---
 
@@ -76,7 +63,7 @@ orientativo, nunca prescriptivo.
 |---|---|
 | `calculadora_cbd.html` | **La aplicación.** Un solo archivo; la versión vive dentro, en `APP_VERSION` |
 | `index.html` | Redirección de una línea a `calculadora_cbd.html`, para que GitHub Pages sirva la raíz |
-| `PLAN.md` | Este documento: contexto + hoja de ruta (antes eran `CONTEXTO.md`, `PLAN.md` y `posibles mejoras.md`) |
+| `PLAN.md` | Este documento: contexto + hoja de ruta |
 | `CHANGELOG.md` | Una entrada por versión: qué cambió, por qué, con qué fuentes, cómo se verificó |
 | `README.md` | Presentación del proyecto en inglés |
 | `README_ES.md` | La misma presentación en castellano |
@@ -84,9 +71,7 @@ orientativo, nunca prescriptivo.
 | `referencias/` | Documentación de apoyo: guía clínica, comparativa de calculadoras, ingeniería inversa de The Tree, documentos de producto |
 | `referencias/proyecto/` | `DISENO-datos.md`, `INVESTIGACION-pauta-y-vias.md`, `PRUEBA-MANUAL.md`, `REVISION-general-0016.md` |
 
-**Este repositorio es el directorio de trabajo.** El historial de versiones es git; aquí no hay
-carpeta `BackUps/`. Las 39 copias del taller anterior siguen en
-`~/Escritorio/Calculadora CBD/BackUps/`, congeladas.
+**Este repositorio es el directorio de trabajo.** El historial de versiones es git.
 
 ## I.3 Ejecutar y verificar
 
@@ -160,8 +145,7 @@ en `referencias/proyecto/DISENO-datos.md`.
   anterior **es** la copia de seguridad (`git show HEAD~1:calculadora_cbd.html >
   /tmp/v-previa.html` la recupera y se abre con doble clic). Un commit por versión, con la
   entrada del `CHANGELOG.md` dentro.
-- **Nunca borrar sin permiso explícito.** Ni ficheros, ni commits, ni ramas, ni el `BackUps/`
-  del taller, que ni siquiera está en este repositorio.
+- **Nunca borrar sin permiso explícito.** Ni ficheros, ni commits, ni ramas.
 - **CHANGELOG por versión** con: añadido / cambiado / corregido / fuentes / verificación.
 - **Commits en castellano**, con el porqué además del qué.
 - **Ciclo obligatorio por funcionalidad:** investigar → copiar → implementar → revisar
@@ -209,10 +193,12 @@ Propuesta para F12: empezar con **dos pestañas** (Calculadora / Herramientas), 
 conversor, verificar que nada se rompe, y añadir el resto conforme se implementen. Un shell mal
 montado condiciona las seis funciones siguientes.
 
-**Dos decisiones pendientes del usuario** (preguntadas, sin respuesta todavía):
+**Decisiones pendientes del usuario** (preguntadas, sin respuesta todavía):
 
-1. ¿El glosario baja a Herramientas o se queda en el modal de Ayuda? Propuesta: se queda.
-2. ¿Las pestañas se ven siempre o solo cuando la segunda tiene contenido? Propuesta: siempre.
+1. **[F12]** ¿El glosario baja a Herramientas o se queda en el modal de Ayuda? Propuesta: se queda.
+2. **[F12]** ¿Las pestañas se ven siempre o solo cuando la segunda tiene contenido? Propuesta: siempre.
+3. ¿Idioma único castellano, o se prepara el texto para traducir más adelante? Propuesta:
+   castellano único: no hay build ni infraestructura de i18n y sería un coste sin beneficio.
 
 Cuando el repositorio esté publicado: rellenar `REPO_ACTUALIZACIONES` con su URL y activar la
 comprobación de versiones de la app.
@@ -260,9 +246,8 @@ comprobación de versiones de la app.
   del diálogo de impresión: con «Ninguno», el navegador ignora `@page` y la hoja sale al ras. El
   relleno horizontal se aplica a **todas** las páginas; el vertical solo al principio y al final,
   así que cada sección de la guía lleva el suyo arriba y `page-break-inside: avoid`.
-- **`@page` sí lo acepta jsdom.** En `v0041` lo culpé de un «Could not parse CSS stylesheet» que
-  venía de **una llave de más** al recortar el bloque de CSS. Ante un error de hoja de estilos,
-  contar llaves antes de descartar la regla.
+- **`@page` sí lo acepta jsdom.** Ante un «Could not parse CSS stylesheet», sospecha de **una
+  llave de más** al recortar un bloque de CSS: cuenta llaves antes de descartar la regla.
 - Un comentario de CSS que mencione literalmente `@media print` rompe cualquier test que
   localice el bloque partiendo por esa cadena. Ya pasó una vez.
 - Al recortar un bloque de CSS por índices, comprobar el equilibrio de llaves: un `}` de más
@@ -272,8 +257,6 @@ comprobación de versiones de la app.
   `index.html` solo redirige; la app es `calculadora_cbd.html`.
 - **El nombre del HTML está cableado en dos sitios**: `tests/run.js` lo prueba por defecto y
   `index.html` redirige a él. Si algún día se renombra, hay que tocar los dos.
-- **Las rutas de la documentación cambiaron al publicar**: `docs/` ya no existe; los documentos
-  de producto están en `referencias/proyecto/` y la guía clínica en `referencias/`.
 
 ## I.10 Fuentes ya usadas
 
@@ -297,11 +280,6 @@ Detalle y enlaces en `referencias/proyecto/INVESTIGACION-pauta-y-vias.md` §4.
 
 # PARTE II — HOJA DE RUTA
 
-Punto de partida cuando se escribió este plan: `calculadora_CBD_v261202-0012.html` (855 líneas,
-37 KB). Un solo archivo, HTML + CSS + JS *vanilla*, sin dependencias ni build, con dos patrones
-reutilizables: el **modal** (`#helpModal`) y el **sistema de tema** (variables CSS y
-`data-theme`).
-
 ## II.1 Principios del proyecto
 
 1. **Un solo archivo portable.** Nada de npm, CDN ni build. Se abre con doble clic y
@@ -318,10 +296,7 @@ reutilizables: el **modal** (`#helpModal`) y el **sistema de tema** (variables C
 
 ---
 
-## II.2 Versiones y copias de seguridad
-
-> Se reescribió el 2026-12-09 al convertir el repositorio en el directorio de trabajo. Antes
-> describía el esquema de ficheros versionados y la carpeta `BackUps/`.
+## II.2 Versiones y commits
 
 ### Convención de nombre
 
@@ -350,8 +325,6 @@ git add -A && git commit -m "v261209-0052: <qué cambia y por qué>"
 - Para mirar o abrir una versión anterior:
   `git show HEAD~1:calculadora_cbd.html > /tmp/v-previa.html`.
 - Cada versión lleva su entrada en `CHANGELOG.md`, en el mismo commit que el HTML.
-- `~/Escritorio/Calculadora CBD/BackUps/` (39 ficheros, hasta `v261209-0051`) **no se borra**:
-  es la única copia de las versiones anteriores al repositorio.
 
 ### Tamaño del riesgo
 
@@ -493,19 +466,10 @@ inline nuevos salvo casos justificados.
 | **F04 historial ↔ F06 exportar ↔ F16 diario** | Los tres leen el mismo *snapshot* de cálculo. Si el snapshot no está bien definido en F04, F06 y F16 duplican lógica. |
 | **F16 diario ↔ F17 estadísticas ↔ F18 recordatorios** | Comparten modelo de "toma" (fecha, hora, mg, vía, valoración). Definirlo una vez. |
 
-**Deudas de F02 — resueltas en F08** (`v261202-0015`). Informe completo en
-`referencias/proyecto/INVESTIGACION-pauta-y-vias.md`:
-
-1. **Reparto fijo de 3 tomas** → resuelto. El número de tomas sale del objetivo (1–3) y ahora
-   se puede elegir en el formulario; con una vía de efecto corto se propone una tercera por
-   defecto. La cifra principal es el **total diario**, con el reparto por toma justo debajo
-   (`v261203-0034`; antes era la dosis por toma).
-2. **`FACTOR_VIA` sin respaldo** → aplicado el modelo A: sublingual 1,0 · oral 1,3 ·
-   vapeo 0,25. Con ello el cociente oral:vapeo queda en 5,2, que es la relación de
-   biodisponibilidad publicada.
-
-**Sigue pendiente por diseño:** «alivio puntual» como objetivo. Una dosis de rescate necesita
-el concepto de episodio agudo que aporta el diario (F16); sin él sería una cifra inventada.
+**Deudas de F02:** resueltas (el reparto de tomas sale del objetivo y los factores por vía
+tienen respaldo; ver §I.7 y `referencias/proyecto/INVESTIGACION-pauta-y-vias.md`). **Sigue
+pendiente por diseño** «alivio puntual» como objetivo: la dosis de rescate necesita el episodio
+agudo que aporta el diario (F16); sin él sería una cifra inventada.
 
 ---
 
@@ -516,18 +480,8 @@ su commit. Una fase no se abre hasta cerrar la anterior.
 
 ### Fase 0 — Cimientos (sin funcionalidad visible) — *histórica, cerrada*
 
-- Crear `BackUps/` con la copia de la versión actual (ya existe; renombrar a `_pre-F00`).
-- Crear `CHANGELOG.md`.
-- **F00**: auditar el texto clínico existente. Problemas ya detectados:
-  - El modal dice "0,15 mg/kg/día → 10 mg/día" y a la vez "1 mg/kg/día en niños".
-    Hay que decidir si se menciona pediatría y con qué fuente.
-  - El umbral de 70 mg/día se presenta como "el más bajo evaluado"; conviene citar el
-    documento de la FSA (octubre 2023) de forma verificable.
-  - `FACTOR_VIA` (vapeo 0,5 / oral 2,0) no tiene fuente ni comentario. Documentarlo o
-    suavizarlo a "ajuste orientativo".
-- Separar en el JS la **capa de datos** (`CONDICIONES`, `FACTOR_VIA`, textos) de la
-  **capa de cálculo** y de la **capa de render**. Hoy están mezcladas en `calcular()`.
-  Esto es lo que hace posible F04, F06 y F16 sin reescribir.
+**F00** (auditoría del texto clínico con fuentes), `CHANGELOG.md` y la separación del JS en
+**datos / cálculo / render**. Lo último es lo que hace posibles F04, F06 y F16 sin reescribir.
 
 **Criterio de cierre:** la app se comporta exactamente igual; solo cambia la estructura
 interna y el texto corregido.
@@ -566,9 +520,7 @@ campos; ninguna combinación de opciones produce una cifra sin justificación vi
 
 - **F12** shell y tokens (refactor visual, sin features nuevas). Primer paso acordado: dos
   pestañas (Calculadora / Herramientas) con el conversor movido; el resto se añade al
-  implementarlo.
-  **Pendiente de decidir:** si el glosario pasa a Herramientas (propuesta: se queda en Ayuda) y
-  si las pestañas se ven siempre (propuesta: sí).
+  implementarlo. Decisiones pendientes: §I.8.
 - **F13 → F14 → F15** sobre el mismo motor de concentración.
 
 **Criterio de cierre:** navegación por teclado entre pestañas, estado de la pestaña
@@ -635,7 +587,7 @@ fuente, no entra (o entra como texto cualitativo, nunca como número).
 
 ---
 
-## II.10 Riesgos y decisiones pendientes
+## II.10 Riesgos
 
 | Riesgo | Impacto | Mitigación |
 |--------|---------|-----------|
@@ -645,36 +597,6 @@ fuente, no entra (o entra como texto cualitativo, nunca como número).
 | Recordatorios que no suenan (iOS, pestaña cerrada) | Alto | F18 debe declarar su límite en pantalla, no prometer lo que no puede |
 | Datos de salud en el dispositivo | Medio | Todo local, sin red; botón de borrado explícito con confirmación |
 | F15 mascotas con dosis peligrosas | **Alto** | Factores conservadores, aviso de "consultar al veterinario" bloqueante, nunca dosis altas |
-
-**Decisiones pendientes de tu parte:**
-
-1. ¿Se menciona pediatría en la app (y con qué fuente) o se elimina esa línea? — **resuelta**:
-   dato real de la FSA, sin ADI pediátrica.
-2. ¿Idioma único castellano, o se prepara el texto para traducir más adelante?
-3. ¿El diario debe permitir **borrar** entradas? — **resuelta**: borrado manual con confirmación.
-4. ¿Recordatorios? — **resuelta**: aviso honesto del límite.
-5. **¿Adoptamos el modelo de factores sublingual 1,0 · oral 1,3 · vapeo 0,25?** — **resuelta**:
-   aplicado en `v261202-0015`.
-6. **¿La cifra principal pasa a ser "por toma" en lugar de "por día"?** — **resuelta**:
-   aplicado en `v261202-0015`.
-7. **¿Cómo se comunica la ADI?** — **resuelta** en `v261202-0018`: referencia fija bajo la cifra
-   y aviso único en el umbral de interacciones.
-8. **¿Monolítico o varios ficheros?** — **resuelta**: monolítico.
-9. **¿Control de versiones?** — **resuelta**: git inicializado, raíz con un solo HTML.
-
----
-
-## II.11 Propuesta de arranque (histórica, ya ejecutada)
-
-Se arrancó por la **Fase 0 + F01**, y fue la decisión correcta: la Fase 0 no añadía nada
-visible, pero evitó construir diecisiete funcionalidades sobre arena, y F01 era la única cuya
-ausencia podía tener consecuencias reales (el aviso legal vivía en un párrafo pequeño al final,
-por debajo de los resultados).
-
-Lo que se entregó entonces: copia `_pre-F00`, separación datos / cálculo / render sin cambio de
-comportamiento, auditoría del texto clínico con las fuentes de §II.9, banner de edad y aviso
-legal persistente en la cabecera, `CHANGELOG.md` y el ciclo de revisión de §II.8 hasta dos
-pasadas limpias.
 
 ---
 
@@ -714,6 +636,5 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 ---
 
-*Última actualización: 2026-12-09. Repositorio preparado y con dos commits locales, pendiente
-de publicar en GitHub (§0). Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de
-pestañas), bloqueado por las dos decisiones de §I.8.*
+*Última actualización: 2026-12-09. Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de
+pestañas), bloqueado por las dos decisiones de F12 (§I.8).*
