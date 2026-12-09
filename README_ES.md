@@ -109,5 +109,7 @@ Referencias completas en `referencias/proyecto/INVESTIGACION-pauta-y-vias.md` y
 
 ## Licencia
 
-Todavía no se ha declarado una licencia, así que por defecto quedan reservados todos los
-derechos. Si quieres reutilizar el código, abre una incidencia y lo vemos.
+MIT — ver [`LICENSE`](LICENSE). Puedes usar, modificar y redistribuir el código, incluso con
+fines comerciales, siempre que conserves el aviso de copyright. Los textos clínicos y el
+material de referencia van con la misma licencia; el material de terceros que citan (guías,
+fichas de producto, código de otras calculadoras) conserva la suya.

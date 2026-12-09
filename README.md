@@ -104,5 +104,7 @@ Full references in `referencias/proyecto/INVESTIGACION-pauta-y-vias.md` and
 
 ## License
 
-No license has been declared yet, so all rights are reserved by default. If you want to reuse
-the code, open an issue and we will sort it out.
+MIT — see [`LICENSE`](LICENSE). You may use, modify and redistribute the code, including
+commercially, as long as the copyright notice is kept. The clinical texts and the reference
+material are under the same licence; the third-party material they cite (guidelines, product
+data sheets, other calculators' code) keeps its own.
