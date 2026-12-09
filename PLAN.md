@@ -6,7 +6,7 @@
 Punto de entrada para retomar el proyecto sin historial de conversación.
 
 - **Fecha de este estado:** 2026-12-09
-- **Versión actual:** `v261209-0053` (`calculadora_cbd.html`)
+- **Versión actual:** `v261209-0054` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
 ## 0. Cómo retomar en una sesión nueva
@@ -20,7 +20,7 @@ cd ~/Documentos/GitHub/calculadora-cbd
 git log --oneline | head -5          # qué se hizo por última vez
 xdg-open calculadora_cbd.html        # abrir la app (doble clic también vale)
 
-# las 464 comprobaciones, sin instalar nada (jsdom ya está en la caché)
+# las 475 comprobaciones, sin instalar nada (jsdom ya está en la caché)
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
@@ -68,7 +68,7 @@ orientativo, nunca prescriptivo.
 | `LICENSE` | MIT (ver §I.7) |
 | `README.md` | Presentación del proyecto en inglés |
 | `README_ES.md` | La misma presentación en castellano |
-| `tests/` | 464 comprobaciones automáticas con jsdom |
+| `tests/` | 475 comprobaciones automáticas con jsdom |
 | `referencias/` | Documentación de apoyo: guía clínica, comparativa de calculadoras, ingeniería inversa de The Tree, documentos de producto |
 | `referencias/proyecto/` | `DISENO-datos.md`, `INVESTIGACION-pauta-y-vias.md`, `PRUEBA-MANUAL.md`, `REVISION-general-0016.md` |
 
@@ -82,14 +82,14 @@ Desde la raíz del repositorio:
 # abrir (equivale a doble clic; index.html solo redirige aquí)
 xdg-open calculadora_cbd.html
 
-# las 464 comprobaciones; sin argumento prueba calculadora_cbd.html
+# las 475 comprobaciones; sin argumento prueba calculadora_cbd.html
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
 `npm install` dentro de `tests/` solo hace falta la primera vez o si se pierde la caché de
 jsdom; `npm test` también vale, pero exige `node_modules` local.
 
-**Estado ahora:** `464 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
+**Estado ahora:** `475 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
 de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 
 ## I.4 Estado del proyecto
@@ -185,6 +185,10 @@ en `referencias/proyecto/DISENO-datos.md`.
 | Red | Ninguna, salvo el botón explícito de actualizaciones |
 | Licencia | **MIT** (`LICENSE`), también para textos clínicos y referencias; el material de terceros conserva la suya |
 | Actualizaciones | El botón de Ajustes lee el `APP_VERSION` del HTML publicado, y solo al pulsarlo |
+| Origen de la copia | Se deduce de la URL, sin red: oficial / local / otro sitio, y cada uno cambia lo que ofrece |
+| Glosario | Se queda en el modal de Ayuda; no baja a Herramientas |
+| Pestañas | Visibles siempre, no solo cuando la segunda tenga contenido |
+| Idioma | Castellano único; sin capa de traducción |
 | Recordatorios | Aviso honesto del límite del navegador; nunca prometer fiabilidad |
 
 ## I.8 Pendiente inmediato
@@ -196,12 +200,8 @@ Propuesta para F12: empezar con **dos pestañas** (Calculadora / Herramientas), 
 conversor, verificar que nada se rompe, y añadir el resto conforme se implementen. Un shell mal
 montado condiciona las seis funciones siguientes.
 
-**Decisiones pendientes del usuario** (preguntadas, sin respuesta todavía):
-
-1. **[F12]** ¿El glosario baja a Herramientas o se queda en el modal de Ayuda? Propuesta: se queda.
-2. **[F12]** ¿Las pestañas se ven siempre o solo cuando la segunda tiene contenido? Propuesta: siempre.
-3. ¿Idioma único castellano, o se prepara el texto para traducir más adelante? Propuesta:
-   castellano único: no hay build ni infraestructura de i18n y sería un coste sin beneficio.
+**Decisiones tomadas (2026-12-09):** el glosario se queda en el modal de Ayuda, las pestañas se
+ven siempre y el idioma es castellano único. Nada bloquea ya F12.
 
 ## I.9 Trampas conocidas (han costado tiempo)
 
@@ -520,7 +520,7 @@ campos; ninguna combinación de opciones produce una cifra sin justificación vi
 
 - **F12** shell y tokens (refactor visual, sin features nuevas). Primer paso acordado: dos
   pestañas (Calculadora / Herramientas) con el conversor movido; el resto se añade al
-  implementarlo. Decisiones pendientes: §I.8.
+  implementarlo. Decisiones de F12 ya tomadas: §I.8.
 - **F13 → F14 → F15** sobre el mismo motor de concentración.
 
 **Criterio de cierre:** navegación por teclado entre pestañas, estado de la pestaña
@@ -638,4 +638,4 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 *Última actualización: 2026-12-09. Publicado en <https://github.com/carlymx/calculadora-cbd>
 con licencia MIT. Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de pestañas),
-bloqueado por las dos decisiones de F12 (§I.8).*
+desbloqueado: las decisiones de F12 están tomadas (§I.8).*

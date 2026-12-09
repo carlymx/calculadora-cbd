@@ -602,7 +602,15 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('sigue centrando en horizontal', csBody.justifyContent === 'center');
   const app = doc.querySelector('.app');
   ok('el pie es el último elemento de la tarjeta',
-     app.lastElementChild.classList.contains('disclaimer'), app.lastElementChild.className);
+     app.lastElementChild.classList.contains('pie-app'), app.lastElementChild.className);
+  const pie = app.lastElementChild;
+  ok('el pie lleva versión, copyright y licencia MIT',
+     /© 2026/.test(pie.textContent) && /MIT/.test(pie.textContent) &&
+     /v\d{6}-\d{4}/.test(pie.textContent), pie.textContent.replace(/\s+/g, ' ').trim());
+  ok('y enlaza el repositorio',
+     !!pie.querySelector('a[href="https://github.com/carlymx/calculadora-cbd"]'));
+  ok('el aviso de que es informativa sigue justo encima',
+     app.lastElementChild.previousElementSibling.classList.contains('disclaimer'));
   ok('la tarjeta no lleva relleno extra al final', !/\.app\s*\{[^}]*padding-bottom/.test(
      [].slice.call(doc.querySelectorAll('style')).map(n => n.textContent).join('')));
 
@@ -1105,6 +1113,29 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('al pulsar, anuncia que está buscando',
      /Buscando la última versión/.test(txt('ajMensaje')), txt('ajMensaje'));
 
+  /* De dónde viene la copia: se decide con la URL, sin red. */
+  ok('reconoce la copia oficial de GitHub Pages',
+     window.cbdContexto({ protocol: 'https:', hostname: 'carlymx.github.io',
+                          pathname: '/calculadora-cbd/' }) === 'oficial');
+  ok('reconoce una copia local abierta con file://',
+     window.cbdContexto({ protocol: 'file:', hostname: '', pathname: '/x/calculadora_cbd.html' }) === 'local');
+  ok('y cualquier otro servidor cae en «otro»',
+     window.cbdContexto({ protocol: 'https:', hostname: 'ejemplo.com', pathname: '/' }) === 'otro');
+  ok('en este harness (localhost) se anuncia como otro sitio',
+     /otro sitio/.test(txt('ajOrigen')), txt('ajOrigen'));
+  ok('sin ofrecer descarga, que aquí no sirve',
+     q('ajDescargar').classList.contains('is-hidden'));
+  ok('pero con enlace al repositorio',
+     q('ajRepo').getAttribute('href') === 'https://github.com/carlymx/calculadora-cbd');
+
+  /* La ayuda termina con la atribución y el enlace al repositorio. */
+  ok('la guía cierra con «Acerca de» y enlaza el repositorio',
+     /Acerca de/.test(txt('helpModal')) &&
+     !!doc.querySelector('#helpModal a[href="https://github.com/carlymx/calculadora-cbd"]'),
+     txt('ayudaVersion'));
+  ok('y muestra la versión en ese apartado',
+     txt('ayudaVersion') === window.cbdAppVersion, txt('ayudaVersion'));
+
   q('ajCopiarVersion').click();
   ok('copiar versión entrega la del código', copiado === window.cbdAppVersion, copiado);
 
@@ -1497,12 +1528,12 @@ window.addEventListener('load', () => setTimeout(() => {
   const guia44 = q('planSalida').querySelector('.doc-guia');
   ok('al marcarla aparece la hoja informativa', !!guia44);
   ok('con su título', /Sobre el CBD/.test(txt('planSalida')) && !!guia44.querySelector('.doc-guia-title'));
-  ok('y las nueve secciones de la ayuda', guia44.querySelectorAll('h3').length === 9,
+  ok('y las diez secciones de la ayuda', guia44.querySelectorAll('h3').length === 10,
      guia44.querySelectorAll('h3').length);
   ok('es la misma guía, no un resumen aparte',
      /¿Qué es el CBD\?/.test(flatText(guia44)) && /Interacciones medicamentosas/.test(flatText(guia44)));
   ok('y va agrupada por secciones, para que ninguna página empiece pegada',
-     guia44.querySelectorAll('.doc-cap').length === 9,
+     guia44.querySelectorAll('.doc-cap').length === 10,
      guia44.querySelectorAll('.doc-cap').length);
   ok('el glosario va en una línea por término',
      guia44.querySelectorAll('.doc-def').length > 0 && !guia44.querySelector('dl.glosario'),

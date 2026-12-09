@@ -126,6 +126,13 @@
     margin-top: 1.5rem; font-size: .75rem; color: var(--text-secondary);
     text-align: center; line-height: 1.5; border-top: 1px solid var(--border); padding-top: 1rem;
   }
+  .pie-app {
+    margin-top: 1.4rem; padding-top: .9rem; border-top: 1px solid var(--border);
+    text-align: center; font-size: .78rem; line-height: 1.6; color: var(--text-secondary);
+  }
+  .pie-app p { margin: 0 0 .3rem; }
+  .pie-app a { color: var(--primary); }
+  .pie-app-nota { font-size: .72rem; }
 
   /* ============================================================
      AVISO LEGAL PERSISTENTE (F01)
@@ -243,6 +250,8 @@
   .aj-preview p { margin: 0; line-height: 1.5; }
   .aj-mensaje { font-size: .8rem; line-height: 1.5; margin: .6rem 0 0; color: var(--text-secondary); }
   .aj-mensaje.aj-error { color: var(--danger-text); font-weight: 600; }
+  .aj-origen { font-size: .8rem; line-height: 1.5; margin: 0 0 .3rem; color: var(--text-secondary); }
+  .aj-acciones a.btn-mini { text-decoration: none; display: inline-flex; align-items: center; }
 
   /* ============================================================
      TIPO DE PRODUCTO (F11)
@@ -584,7 +593,7 @@
     body { padding: 0; background: #fff; color: #111; }
     .app { box-shadow: none; max-width: none; padding: 0; background: #fff; }
     .header-actions, #debug, .legal-banner, form, .util, .stale-flag, .disclaimer,
-    #perfilBarra, .modal-overlay {
+    #perfilBarra, .modal-overlay, .pie-app {
       display: none !important;
     }
     #results { display: block !important; margin-top: 0; }
@@ -950,6 +959,15 @@
     ⚠️ Esta herramienta es solo informativa y no sustituye el consejo médico profesional.
     Empieza siempre con dosis bajas ("start low, go slow") y consulta a un profesional sanitario.
   </p>
+
+  <footer class="pie-app">
+    <p><strong>Calculadora de CBD</strong> · <span id="pieVersion"></span> · © 2026
+      <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a> ·
+      licencia <a href="https://github.com/carlymx/calculadora-cbd/blob/main/LICENSE" rel="noopener">MIT</a> ·
+      <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">código en GitHub</a></p>
+    <p class="pie-app-nota">Herramienta informativa: no diagnostica, no trata ni sustituye el
+      consejo médico. Funciona sin conexión y no envía datos.</p>
+  </footer>
 </div>
 
 <!-- ============================================================
@@ -1167,6 +1185,15 @@
         hepática o pretendes usar CBD en un menor, consulta antes con tu médico.
       </div>
 
+      <h3>Acerca de</h3>
+      <p>Calculadora de CBD <strong id="ayudaVersion"></strong>. Creada por
+        <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a>; código, textos y fuentes
+        bajo licencia MIT, en <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">el
+        repositorio de GitHub</a>.</p>
+      <p>Herramienta informativa: no diagnostica, no trata ni sustituye a un profesional sanitario.
+        Se ejecuta por completo en tu navegador, no envía datos y solo hace una consulta de red si
+        pulsas «Buscar actualizaciones» en Ajustes.</p>
+
     </div>
 
     <div class="modal-footer">
@@ -1242,10 +1269,15 @@
       </div>
 
       <h3>Actualizaciones</h3>
+      <p class="aj-origen" id="ajOrigen"></p>
       <p>Esta aplicación no se conecta a internet por su cuenta: ni al abrir, ni al calcular, ni al
       guardar. Solo este botón, si lo pulsas, hará una consulta.</p>
       <div class="aj-acciones">
         <button type="button" class="btn-mini" id="ajBuscar">🔎 Buscar actualizaciones</button>
+        <a class="btn-mini is-hidden" id="ajDescargar"
+           href="https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html" download>⬇️ Descargar copia local</a>
+        <a class="btn-mini" id="ajRepo" href="https://github.com/carlymx/calculadora-cbd"
+           target="_blank" rel="noopener">↗ Ver el repositorio</a>
       </div>
 
       <h3>Acerca de</h3>
@@ -1413,7 +1445,10 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0053';
+  var APP_VERSION = 'v261209-0054';
+
+  var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
+  var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
 
   /* Comprobación de versiones. Lee el `APP_VERSION` del HTML publicado: no hay
      un fichero de versión aparte que pueda desincronizarse. Se usa la API de
@@ -3779,6 +3814,7 @@
     if (ver) ver.textContent = APP_VERSION;
     var esq = el('ajEsquema');
     if (esq) esq.textContent = 'esquema ' + SCHEMA_ACTUAL;
+    prepararActualizaciones();
   }
 
   function avisarAjustes(mensaje, esError) {
@@ -3915,10 +3951,43 @@
     avisarAjustes('Todos los datos borrados. La aplicación queda como recién abierta.');
   }
 
+  /* De dónde se está usando la app. Solo mira la URL: no toca la red. */
+  function contextoApp(loc) {
+    loc = loc || location;
+    if (loc.protocol === 'file:') return 'local';
+    if (loc.hostname === 'carlymx.github.io' &&
+        loc.pathname.indexOf('/calculadora-cbd') === 0) return 'oficial';
+    return 'otro';
+  }
+
+  /* Lo que se ve al abrir Ajustes: de dónde viene esta copia y qué ofrecer. */
+  function prepararActualizaciones() {
+    var ctx = contextoApp();
+    var origen = el('ajOrigen');
+    var descargar = el('ajDescargar');
+    if (origen) {
+      origen.textContent = ctx === 'oficial'
+        ? 'Estás en la copia oficial publicada. Puedes descargarla para usarla sin conexión.'
+        : ctx === 'local'
+          ? 'Estás usando una copia local del archivo. Compárala con la publicada cuando quieras.'
+          : 'Esta copia se sirve desde otro sitio, no desde el repositorio oficial.';
+    }
+    if (descargar) {
+      /* En la copia oficial se descarga el mismo archivo del sitio (mismo
+         origen); fuera de ella, el enlace apunta a la versión publicada. */
+      descargar.href = ctx === 'oficial' ? 'calculadora_cbd.html' : URL_APP;
+      descargar.textContent = ctx === 'oficial'
+        ? '⬇️ Descargar copia local'
+        : '⬇️ Descargar la última versión';
+      descargar.classList.toggle('is-hidden', ctx === 'otro');
+    }
+  }
+
   function buscarActualizaciones() {
+    var ctx = contextoApp();
     if (typeof fetch !== 'function') {
       avisarAjustes('Este navegador no permite comprobar actualizaciones. La última versión ' +
-        'está en github.com/carlymx/calculadora-cbd.', true);
+        'está en ' + URL_REPO + '.', true);
       return;
     }
     avisarAjustes('Buscando la última versión publicada…');
@@ -3934,13 +4003,21 @@
         var encontrada = /APP_VERSION\s*=\s*'([^']+)'/.exec(texto);
         if (!encontrada) throw new Error('sin versión');
         var publicada = encontrada[1];
+        var descargar = el('ajDescargar');
         /* `vYYMMDD-NNNN` está pensado para compararse como cadena: misma
            longitud y orden lexicográfico igual al cronológico. */
         if (publicada === APP_VERSION) {
           avisarAjustes('Tienes la última versión publicada (' + APP_VERSION + ').');
         } else if (publicada > APP_VERSION) {
-          avisarAjustes('Hay una versión más nueva: ' + publicada + '. Recarga la página para ' +
-            'usarla; tus datos se conservan. Estás en ' + APP_VERSION + '.');
+          if (ctx === 'otro') {
+            avisarAjustes('La última publicada es ' + publicada + ' y esta copia es ' +
+              APP_VERSION + '. No viene del repositorio oficial: si no la mantienes tú, avisa a ' +
+              'quien la sirva.', true);
+          } else {
+            avisarAjustes('Hay una versión más nueva: ' + publicada + '. Usa «Descargar» o ' +
+              'recarga la página; tus datos se conservan. Estás en ' + APP_VERSION + '.');
+            if (descargar) descargar.classList.remove('is-hidden');
+          }
         } else {
           avisarAjustes('La publicada (' + publicada + ') es anterior a la tuya (' + APP_VERSION +
             '): no hay nada que actualizar.');
@@ -4603,6 +4680,7 @@
 
   window.cbdCalcular = calcular;
   window.cbdAppVersion = APP_VERSION;
+  window.cbdContexto = contextoApp;
 
   /* El mismo número significa cosas distintas según la vía: mg por porción
      frente a % / mg por ml. Al cambiarla, reutilizar el valor anterior da un
@@ -4707,6 +4785,14 @@
     });
   }
 
+  function initAcerca() {
+    var pie = el('pieVersion');
+    if (pie) pie.textContent = APP_VERSION;
+    var ayuda = el('ayudaVersion');
+    if (ayuda) ayuda.textContent = APP_VERSION;
+    prepararActualizaciones();
+  }
+
   function setup() {
     try {
       almacenCargar();
@@ -4719,6 +4805,7 @@
       initConversor();
       initHistorial();
       initPlan();
+      initAcerca();
       renderHistorial();
       renderGlosarioModal();
       renderInteracciones();

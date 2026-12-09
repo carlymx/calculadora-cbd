@@ -7,6 +7,36 @@ no se usa.
 
 ---
 
+## v261209-0054 — Pie con licencia, «Acerca de» en la ayuda y actualizaciones según el origen
+
+Faltaba decir de quién es esto y dónde está, y el botón de actualizaciones trataba igual una
+copia local que la publicada.
+
+- **Pie de página** con versión, © 2026, licencia MIT y enlace al repositorio. Se oculta al
+  imprimir: la hoja ya lleva su propio pie.
+- La **ayuda** cierra con un apartado «Acerca de» (versión, autor, licencia, repositorio). Sale
+  también en la hoja informativa impresa, que es donde interesa la atribución en papel.
+- **Ajustes detecta de dónde se sirve la copia** mirando solo la URL, sin tocar la red:
+  oficial (`carlymx.github.io/calculadora-cbd`), local (`file://`) u otro sitio. Cada caso
+  explica su situación y cambia lo que ofrece:
+  - oficial: descarga del mismo archivo para usarlo sin conexión;
+  - local: enlace a la última publicada;
+  - otro sitio: aviso de que no es la copia oficial y que debe actualizarla quien la sirva.
+- Al comprobar, si hay una versión más nueva se ofrece la descarga; si la copia servida es
+  antigua, el mensaje señala al administrador en vez de fingir que el usuario puede arreglarlo.
+- El botón sigue siendo la **única** consulta de red, y solo al pulsarlo.
+
+### Verificación
+
+- **475 aserciones**, 0 fallos. Tres cubren la detección de origen con URLs simuladas; el resto,
+  el pie, la atribución de la ayuda y los tres desenlaces de la comprobación.
+
+### Archivos
+
+- `calculadora_cbd.html`
+
+---
+
 ## v261209-0053 — La comprobación de versiones lee de la API, no del CDN
 
 Al publicar la 0052 quedó a la vista un fallo del método, no del código: `raw.githubusercontent.com`
