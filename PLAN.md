@@ -30,10 +30,10 @@ Si la caché de jsdom desapareciera: `cd tests && npm install`.
 sin respuesta, en §I.8: si el glosario se queda en el modal de Ayuda y si las pestañas se ven
 siempre. Un shell mal montado condiciona las seis funciones que vienen detrás.
 
-**Pendiente de decidir antes de publicar:** la licencia (ahora no hay ninguna, que por defecto
-significa «todos los derechos reservados»), si `referencias/thetree/` se publica (GitHub Pages
-lo sirve tal cual si está en el repositorio) y confirmar el usuario de GitHub (los dos README
-dan por hecho `carlymx.github.io`).
+**Publicación:** repositorio `carlymx/calculadora-cbd` con licencia MIT y GitHub Pages en
+<https://carlymx.github.io/calculadora-cbd/>. De `referencias/` se publica solo lo que
+escribimos; el bundle ajeno, los extractos de otras calculadoras y las respuestas crudas del
+servidor se quedan fuera del repositorio (`referencias/.gitignore`).
 
 ---
 
@@ -65,6 +65,7 @@ orientativo, nunca prescriptivo.
 | `index.html` | Redirección de una línea a `calculadora_cbd.html`, para que GitHub Pages sirva la raíz |
 | `PLAN.md` | Este documento: contexto + hoja de ruta |
 | `CHANGELOG.md` | Una entrada por versión: qué cambió, por qué, con qué fuentes, cómo se verificó |
+| `LICENSE` | MIT (ver §I.7) |
 | `README.md` | Presentación del proyecto en inglés |
 | `README_ES.md` | La misma presentación en castellano |
 | `tests/` | 461 comprobaciones automáticas con jsdom |
@@ -182,6 +183,7 @@ en `referencias/proyecto/DISENO-datos.md`.
 | Esquema más nuevo | Se lee y **no se escribe**: abrir un backup viejo no degrada los datos |
 | Perfil de mostrador | **Una opción más del selector**, no un botón aparte. No escribe nada; su historial vive en memoria. Imprime, pero no copia ni descarga |
 | Red | Ninguna, salvo el botón explícito de actualizaciones |
+| Licencia | **MIT** (`LICENSE`), también para textos clínicos y referencias; el material de terceros conserva la suya |
 | Recordatorios | Aviso honesto del límite del navegador; nunca prometer fiabilidad |
 
 ## I.8 Pendiente inmediato
@@ -200,8 +202,8 @@ montado condiciona las seis funciones siguientes.
 3. ¿Idioma único castellano, o se prepara el texto para traducir más adelante? Propuesta:
    castellano único: no hay build ni infraestructura de i18n y sería un coste sin beneficio.
 
-Cuando el repositorio esté publicado: rellenar `REPO_ACTUALIZACIONES` con su URL y activar la
-comprobación de versiones de la app.
+Tras publicar: escribir la comprobación de versiones. `REPO_ACTUALIZACIONES` sigue en `null` y
+el botón «Buscar actualizaciones» ya declara que no hay repositorio, en vez de fingir.
 
 ## I.9 Trampas conocidas (han costado tiempo)
 
@@ -636,5 +638,6 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 ---
 
-*Última actualización: 2026-12-09. Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de
-pestañas), bloqueado por las dos decisiones de F12 (§I.8).*
+*Última actualización: 2026-12-09. Publicado en <https://github.com/carlymx/calculadora-cbd>
+con licencia MIT. Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de pestañas),
+bloqueado por las dos decisiones de F12 (§I.8).*

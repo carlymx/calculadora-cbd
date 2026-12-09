@@ -1,7 +1,9 @@
 # CHANGELOG — Calculadora de CBD
 
 Formato: una entrada por versión publicada. La entrada incluye qué cambia, por qué y
-qué fuentes respaldan las cifras nuevas. Cada versión está copiada en `BackUps/`.
+qué fuentes respaldan las cifras nuevas. El historial completo está en git; las entradas
+anteriores al repositorio citan las copias de la carpeta `BackUps/` del taller viejo, que ya
+no se usa.
 
 ---
 
