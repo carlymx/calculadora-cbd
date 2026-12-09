@@ -1413,13 +1413,15 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0052';
+  var APP_VERSION = 'v261209-0053';
 
   /* Comprobación de versiones. Lee el `APP_VERSION` del HTML publicado: no hay
-     un fichero de versión aparte que pueda desincronizarse. Solo se pide al
-     pulsar el botón; el resto de la app no toca la red. */
+     un fichero de versión aparte que pueda desincronizarse. Se usa la API de
+     contenidos y no el CDN de `raw`: el CDN tarda hasta cinco minutos en ver un
+     push y daría la versión vieja por buena. Solo se pide al pulsar el botón. */
   var REPO_ACTUALIZACIONES =
-    'https://raw.githubusercontent.com/carlymx/calculadora-cbd/main/calculadora_cbd.html';
+    'https://api.github.com/repos/carlymx/calculadora-cbd/contents/' +
+    'calculadora_cbd.html?ref=main';
 
   var CLAVE_AVISO = 'cbd-aviso';
   var AVISO_VERSION = '1';
@@ -3920,7 +3922,10 @@
       return;
     }
     avisarAjustes('Buscando la última versión publicada…');
-    fetch(REPO_ACTUALIZACIONES, { cache: 'no-store' })
+    fetch(REPO_ACTUALIZACIONES, {
+      cache: 'no-store',
+      headers: { Accept: 'application/vnd.github.raw' }
+    })
       .then(function (respuesta) {
         if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
         return respuesta.text();

@@ -6,7 +6,7 @@
 Punto de entrada para retomar el proyecto sin historial de conversación.
 
 - **Fecha de este estado:** 2026-12-09
-- **Versión actual:** `v261209-0052` (`calculadora_cbd.html`)
+- **Versión actual:** `v261209-0053` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
 ## 0. Cómo retomar en una sesión nueva

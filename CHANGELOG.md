@@ -7,6 +7,30 @@ no se usa.
 
 ---
 
+## v261209-0053 — La comprobación de versiones lee de la API, no del CDN
+
+Al publicar la 0052 quedó a la vista un fallo del método, no del código: `raw.githubusercontent.com`
+sirve la copia anterior durante unos minutos tras el push, así que una versión recién publicada
+se habría anunciado como «anterior a la tuya».
+
+- La URL pasa a la API de contenidos (`/contents/calculadora_cbd.html?ref=main`) con
+  `Accept: application/vnd.github.raw`, que responde el fichero tal cual y con caché de 60 s.
+- Misma lectura del `APP_VERSION`, mismos tres casos y mismo aviso sin red.
+- Límite conocido: sin token, la API admite 60 consultas por hora e IP; si se agota, el botón
+  dice que no pudo comprobar, que es la verdad.
+
+### Verificación
+
+- **464 aserciones**, 0 fallos.
+- Comprobado contra el repositorio real: la API devuelve el `APP_VERSION` de `main` sin esperar
+  al CDN; `raw` seguía sirviendo la 0051 cuando Pages ya daba la 0052.
+
+### Archivos
+
+- `calculadora_cbd.html`
+
+---
+
 ## v261209-0052 — «Buscar actualizaciones» deja de ser un botón mudo
 
 El repositorio ya está publicado, así que el botón de Ajustes hace lo que promete: al pulsarlo
