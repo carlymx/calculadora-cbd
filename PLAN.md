@@ -10,6 +10,46 @@ Punto de entrada para retomar el proyecto sin historial de conversación.
 - **Versión publicada:** `v261209-0051` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
+## 0. Cómo retomar en una sesión nueva
+
+Este repositorio **es** el directorio de trabajo desde el 2026-12-09. No hace falta abrir nada
+más, ni recordar conversaciones: todo está aquí.
+
+```bash
+cd ~/Documentos/GitHub/calculadora-cbd
+
+git log --oneline | head -5          # qué se hizo por última vez
+xdg-open calculadora_cbd.html        # abrir la app (doble clic también vale)
+
+# las 461 comprobaciones, sin instalar nada (jsdom ya está en la caché)
+cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
+```
+
+Si la caché de jsdom desapareciera: `cd tests && npm install`.
+
+**Lo siguiente es F12** (shell de pestañas). Antes de escribir código hay dos decisiones del
+usuario sin respuesta, en §I.8: si el glosario se queda en el modal de Ayuda y si las pestañas
+se ven siempre. Un shell mal montado condiciona las seis funciones que vienen detrás.
+
+**Estado de la publicación:** repositorio local con dos commits, **sin remoto todavía**. `gh`
+está roto en esta máquina (`ModuleNotFoundError: No module named 'git'`). Pendiente:
+
+1. Crear el repositorio en GitHub y empujar (`gh repo create calculadora-cbd --public
+   --source=. --push`, o a mano).
+2. Confirmar el usuario de GitHub: los dos README dan por hecho `carlymx.github.io`, sin
+   comprobarlo.
+3. Decidir la licencia. Ahora no hay ninguna, que por defecto significa «todos los derechos
+   reservados».
+4. Decidir si `referencias/thetree/` se publica: GitHub Pages lo servirá tal cual si está en el
+   repositorio.
+
+**Lo que no se toca:** `~/Escritorio/Calculadora CBD/`. Es el taller viejo. Conserva `BackUps/`
+(39 ficheros, hasta `v261209-0051`), que es la única copia de las versiones anteriores al
+repositorio, y sus propios `CONTEXTO.md` y `PLAN.md`, superados por este documento. Está ahí
+para consultar una versión antigua, nada más.
+
+---
+
 **PARTE I — Contexto:** qué es, cómo se ejecuta, arquitectura, convenciones, decisiones,
 trampas y fuentes. Empieza aquí.
 
@@ -44,30 +84,27 @@ orientativo, nunca prescriptivo.
 | `referencias/` | Documentación de apoyo: guía clínica, comparativa de calculadoras, ingeniería inversa de The Tree, documentos de producto |
 | `referencias/proyecto/` | `DISENO-datos.md`, `INVESTIGACION-pauta-y-vias.md`, `PRUEBA-MANUAL.md`, `REVISION-general-0016.md` |
 
-El **directorio de trabajo** (fuera del repositorio) conserva además `BackUps/` con todas las
-versiones anteriores y usa el esquema de nombres versionado. Aquí no se copian: el historial
-completo es git.
+**Este repositorio es el directorio de trabajo.** El historial de versiones es git; aquí no hay
+carpeta `BackUps/`. Las 39 copias del taller anterior siguen en
+`~/Escritorio/Calculadora CBD/BackUps/`, congeladas.
 
 ## I.3 Ejecutar y verificar
 
-```bash
-# abrir en local (doble clic también vale)
-xdg-open index.html
-
-# probar (sin argumento prueba calculadora_cbd.html)
-cd tests
-npm install                 # solo la primera vez
-npm test
-```
-
-jsdom no está instalado en el proyecto. Para lanzar los tests sin instalarlo:
+Desde la raíz del repositorio:
 
 ```bash
+# abrir (equivale a doble clic; index.html solo redirige aquí)
+xdg-open calculadora_cbd.html
+
+# las 461 comprobaciones; sin argumento prueba calculadora_cbd.html
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
-**Estado ahora:** `461 OK · 0 FALLOS`. Lo que no cubren los tests (maquetación, contraste)
-está listado en `referencias/proyecto/PRUEBA-MANUAL.md`.
+`npm install` dentro de `tests/` solo hace falta la primera vez o si se pierde la caché de
+jsdom; `npm test` también vale, pero exige `node_modules` local.
+
+**Estado ahora:** `461 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
+de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 
 ## I.4 Estado del proyecto
 
@@ -116,15 +153,15 @@ en `referencias/proyecto/DISENO-datos.md`.
 
 ## I.6 Convenciones (no negociables)
 
-- **Versión:** `vYYMMDD-NNNN`, secuencia +1 cada cambio. La fecha es la del día real.
-- **En el repositorio el nombre es fijo**, `calculadora_cbd.html`, y la versión vive solo en
-  `APP_VERSION`; un test comprueba que tiene el formato correcto.
-- **En el directorio de trabajo, un cambio = un HTML nuevo.** Antes de tocar nada: copiar la
-  versión actual a `BackUps/<versión>_pre-<ID>.html`. Después, la versión anterior sale de la
-  raíz (ya está en `BackUps/`, verificado por md5). **La raíz mantiene un solo HTML.**
-  Publicar consiste en copiar ese HTML aquí con el nombre fijo y anotar la versión en el
-  `CHANGELOG.md`.
-- **Nunca borrar sin permiso explícito.** Mover sí; borrar no.
+- **Versión:** `vYYMMDD-NNNN`, secuencia +1 cada cambio, dentro de `APP_VERSION`. La fecha es la
+  del día real. El fichero se llama siempre `calculadora_cbd.html`; un test comprueba el formato
+  de la versión.
+- **Un cambio = un commit.** Antes de tocar el HTML, el árbol tiene que estar limpio: el commit
+  anterior **es** la copia de seguridad (`git show HEAD~1:calculadora_cbd.html >
+  /tmp/v-previa.html` la recupera y se abre con doble clic). Un commit por versión, con la
+  entrada del `CHANGELOG.md` dentro.
+- **Nunca borrar sin permiso explícito.** Ni ficheros, ni commits, ni ramas, ni el `BackUps/`
+  del taller, que ni siquiera está en este repositorio.
 - **CHANGELOG por versión** con: añadido / cambiado / corregido / fuentes / verificación.
 - **Commits en castellano**, con el porqué además del qué.
 - **Ciclo obligatorio por funcionalidad:** investigar → copiar → implementar → revisar
@@ -200,7 +237,7 @@ comprobación de versiones de la app.
   bajo el pie.
 - **Un documento sin `schema` es un esquema 0 legítimo**, no corrupción: se migra. Solo se
   rechaza lo que no parece un documento (sin `perfiles`, `historial` ni `diario`).
-- **`schema` mayor que el nuestro ⇒ solo lectura.** Si no, abrir una copia de `BackUps/`
+- **`schema` mayor que el nuestro ⇒ solo lectura.** Si no, abrir una copia antigua
   reescribiría los datos buenos con la forma antigua.
 - `localStorage` en `file://` comparte origen entre ficheros: una versión nueva ve los datos
   de la anterior en el mismo navegador, y una copia vieja también los ve.
@@ -230,6 +267,13 @@ comprobación de versiones de la app.
   localice el bloque partiendo por esa cadena. Ya pasó una vez.
 - Al recortar un bloque de CSS por índices, comprobar el equilibrio de llaves: un `}` de más
   invalida la hoja entera y jsdom lo detecta, pero el síntoma no dice dónde está.
+- **GitHub Pages exige `index.html` en la raíz del proyecto**: sin él, la URL del repositorio da
+  404. Cualquier otro fichero se sirve, pero hay que pedirlo por su nombre completo.
+  `index.html` solo redirige; la app es `calculadora_cbd.html`.
+- **El nombre del HTML está cableado en dos sitios**: `tests/run.js` lo prueba por defecto y
+  `index.html` redirige a él. Si algún día se renombra, hay que tocar los dos.
+- **Las rutas de la documentación cambiaron al publicar**: `docs/` ya no existe; los documentos
+  de producto están en `referencias/proyecto/` y la guía clínica en `referencias/`.
 
 ## I.10 Fuentes ya usadas
 
@@ -276,45 +320,43 @@ reutilizables: el **modal** (`#helpModal`) y el **sistema de tema** (variables C
 
 ## II.2 Versiones y copias de seguridad
 
-> **Ámbito:** esta sección describe el **directorio de trabajo**, donde cada cambio genera un
-> HTML nuevo y una copia en `BackUps/`. El repositorio publica un único fichero de nombre fijo
-> (`calculadora_cbd.html`) y deja el historial a git; ver §I.6.
+> Se reescribió el 2026-12-09 al convertir el repositorio en el directorio de trabajo. Antes
+> describía el esquema de ficheros versionados y la carpeta `BackUps/`.
 
 ### Convención de nombre
 
+La versión vive **dentro** del fichero, en `var APP_VERSION`:
+
 ```
-calculadora_CBD_vYYMMDD-NNNN.html     →   v261202-0013
-                                              └ fecha ─┘ └ secuencia del día
+v261209-0051
+└ fecha ┘└ seq ┘
 ```
 
-Se mantiene el esquema actual (`v261202-0012`). `NNNN` sube de uno en uno; si cambia el
-día, vuelve a `0001`.
-
-> **Actualizado (2026-12-02):** el proyecto ya está bajo `git`. El historial completo es el
-> repositorio y la raíz mantiene **un solo HTML**, el actual. Las copias de fichero siguen
-> existiendo como red de seguridad para abrir una versión concreta sin hacer `checkout`.
+`NNNN` sube de uno en uno; si cambia el día, vuelve a `0001`. El fichero se llama siempre
+`calculadora_cbd.html`: GitHub Pages, el `index.html` que redirige y los tests dependen de ese
+nombre.
 
 ### Regla de copia
 
-Antes de la **primera línea de código** de cada funcionalidad:
-
 ```bash
-cp calculadora_CBD_v261202-0012.html \
-   BackUps/calculadora_CBD_v261202-0012_pre-F03.html
+git status                       # debe estar limpio antes de empezar
+# ... editar calculadora_cbd.html ...
+cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
+git add -A && git commit -m "v261209-0052: <qué cambia y por qué>"
 ```
 
-- La copia vive en `BackUps/` con el nombre de la versión de origen y el sufijo de la
-  funcionalidad que se va a tocar (`_pre-F03`). Así se sabe exactamente a qué se puede
-  volver.
-- Al terminar la funcionalidad, el archivo de trabajo se renombra a la versión
-  siguiente **y la versión anterior se conserva íntegra en `BackUps/`**.
-- `BackUps/` no se toca ni se limpia nunca sin permiso explícito.
-- Cada versión publicada lleva su entrada en `CHANGELOG.md` (se crea en la Fase 0).
+- El **commit anterior es la copia de seguridad**: git guarda el fichero entero, no hay carpeta
+  que mantener ni md5 que comparar.
+- Para mirar o abrir una versión anterior:
+  `git show HEAD~1:calculadora_cbd.html > /tmp/v-previa.html`.
+- Cada versión lleva su entrada en `CHANGELOG.md`, en el mismo commit que el HTML.
+- `~/Escritorio/Calculadora CBD/BackUps/` (39 ficheros, hasta `v261209-0051`) **no se borra**:
+  es la única copia de las versiones anteriores al repositorio.
 
 ### Tamaño del riesgo
 
-Cada paso debe ser **reversible por copia de archivo**, no por "deshacer cambios". Si una
-funcionalidad no se puede revertir copiando un archivo, está mal planteada.
+Cada paso debe ser **reversible por commit**, no por «deshacer cambios». Si una funcionalidad no
+se puede revertir volviendo a un commit, está mal planteada.
 
 ---
 
@@ -469,10 +511,10 @@ el concepto de episodio agudo que aporta el diario (F16); sin él sería una cif
 
 ## II.7 Roadmap por fases
 
-Cada fase termina en una versión publicada, con copia en `BackUps/` y entrada en
-`CHANGELOG.md`. Una fase no se abre hasta cerrar la anterior.
+Cada fase termina en una versión publicada: `APP_VERSION` subida, entrada en `CHANGELOG.md` y
+su commit. Una fase no se abre hasta cerrar la anterior.
 
-### Fase 0 — Cimientos (sin funcionalidad visible)
+### Fase 0 — Cimientos (sin funcionalidad visible) — *histórica, cerrada*
 
 - Crear `BackUps/` con la copia de la versión actual (ya existe; renombrar a `_pre-F00`).
 - Crear `CHANGELOG.md`.
@@ -547,7 +589,7 @@ Ninguna funcionalidad se da por terminada en la primera pasada. Protocolo:
 
 ```
 1. INVESTIGAR   fuentes (§II.9) → notas en el propio código + CHANGELOG
-2. COPIAR       BackUps/<versión>_pre-<ID>.html
+2. COPIAR       comprobar `git status` limpio: el commit anterior es la copia
 3. IMPLEMENTAR  diff mínimo; datos separados de cálculo y de render
 4. REVISAR (a)  coherencia clínica: ¿la cifra es defendible?
         (b)  coherencia visual: ¿respeta tokens, tema oscuro, móvil 360px?
@@ -555,7 +597,7 @@ Ninguna funcionalidad se da por terminada en la primera pasada. Protocolo:
         (d)  accesibilidad: foco, aria, contraste, lector de pantalla
 5. CORREGIR     solo lo que salga de (4)
 6. VERIFICAR    repetir 4 sobre el resultado corregido — mínimo 2 pasadas limpias
-7. CERRAR       renombrar versión, CHANGELOG, copia en BackUps/
+7. CERRAR       subir APP_VERSION, CHANGELOG y commit
 ```
 
 Una pasada cuenta como "limpia" si no encuentra nada nuevo. Se exigen **dos** limpias
@@ -672,5 +714,6 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 ---
 
-*Última actualización: 2026-12-09. Estado: fases 0, 1 y 2 cerradas; lo siguiente es **F12**
-(shell de pestañas).*
+*Última actualización: 2026-12-09. Repositorio preparado y con dos commits locales, pendiente
+de publicar en GitHub (§0). Fases 0, 1 y 2 cerradas; lo siguiente es **F12** (shell de
+pestañas), bloqueado por las dos decisiones de §I.8.*
