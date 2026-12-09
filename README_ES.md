@@ -48,7 +48,7 @@ La interfaz está en castellano.
 
 ## Pruebas
 
-475 comprobaciones con [jsdom](https://github.com/jsdom/jsdom): se carga el HTML, se ejecuta su
+477 comprobaciones con [jsdom](https://github.com/jsdom/jsdom): se carga el HTML, se ejecuta su
 JavaScript y se comprueba el resultado como lo haría una persona. Sin navegador y sin
 verificación visual.
 

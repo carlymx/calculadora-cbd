@@ -1135,6 +1135,13 @@ window.addEventListener('load', () => setTimeout(() => {
      txt('ayudaVersion'));
   ok('y muestra la versión en ese apartado',
      txt('ayudaVersion') === window.cbdAppVersion, txt('ayudaVersion'));
+  const enlaceRepo = doc.querySelector('#helpModal a[href="https://github.com/carlymx/calculadora-cbd"]');
+  ok('el enlace al repositorio se lee como la URL, para que no se pierda al imprimir',
+     enlaceRepo && enlaceRepo.textContent === 'github.com/carlymx/calculadora-cbd',
+     enlaceRepo && enlaceRepo.textContent);
+  const cssFuentes = [].slice.call(doc.querySelectorAll('style')).map(n => n.textContent).join('');
+  ok('la última sección de la guía puede partirse y no gasta una hoja por una línea',
+     /\.doc-cap:last-child[^}]*page-break-inside:\s*auto/.test(cssFuentes));
 
   q('ajCopiarVersion').click();
   ok('copiar versión entrega la del código', copiado === window.cbdAppVersion, copiado);

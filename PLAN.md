@@ -6,7 +6,7 @@
 Punto de entrada para retomar el proyecto sin historial de conversación.
 
 - **Fecha de este estado:** 2026-12-09
-- **Versión actual:** `v261209-0054` (`calculadora_cbd.html`)
+- **Versión actual:** `v261209-0055` (`calculadora_cbd.html`)
 - **Idioma:** se piensa en inglés y se responde en castellano. Código y comentarios en castellano.
 
 ## 0. Cómo retomar en una sesión nueva
@@ -20,7 +20,7 @@ cd ~/Documentos/GitHub/calculadora-cbd
 git log --oneline | head -5          # qué se hizo por última vez
 xdg-open calculadora_cbd.html        # abrir la app (doble clic también vale)
 
-# las 475 comprobaciones, sin instalar nada (jsdom ya está en la caché)
+# las 477 comprobaciones, sin instalar nada (jsdom ya está en la caché)
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
@@ -68,7 +68,7 @@ orientativo, nunca prescriptivo.
 | `LICENSE` | MIT (ver §I.7) |
 | `README.md` | Presentación del proyecto en inglés |
 | `README_ES.md` | La misma presentación en castellano |
-| `tests/` | 475 comprobaciones automáticas con jsdom |
+| `tests/` | 477 comprobaciones automáticas con jsdom |
 | `referencias/` | Documentación de apoyo: guía clínica, comparativa de calculadoras, ingeniería inversa de The Tree, documentos de producto |
 | `referencias/proyecto/` | `DISENO-datos.md`, `INVESTIGACION-pauta-y-vias.md`, `PRUEBA-MANUAL.md`, `REVISION-general-0016.md` |
 
@@ -82,14 +82,14 @@ Desde la raíz del repositorio:
 # abrir (equivale a doble clic; index.html solo redirige aquí)
 xdg-open calculadora_cbd.html
 
-# las 475 comprobaciones; sin argumento prueba calculadora_cbd.html
+# las 477 comprobaciones; sin argumento prueba calculadora_cbd.html
 cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 ```
 
 `npm install` dentro de `tests/` solo hace falta la primera vez o si se pierde la caché de
 jsdom; `npm test` también vale, pero exige `node_modules` local.
 
-**Estado ahora:** `475 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
+**Estado ahora:** `477 OK · 0 FALLOS`. Lo que los tests no ven (maquetación, contraste, número
 de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 
 ## I.4 Estado del proyecto

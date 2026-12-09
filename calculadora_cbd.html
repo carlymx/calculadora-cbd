@@ -667,6 +667,11 @@
        páginas segunda y siguientes no empiezan pegadas al borde. */
     #planSalida .doc-cap { page-break-inside: avoid; }
     #planSalida .doc-cap + .doc-cap { padding-top: 5mm; }
+    /* La última sección no salta de página por una línea: usa el hueco que
+       quede. Un bloque corto no debe costar una hoja entera. */
+    #planSalida .doc-guia .doc-cap:last-child {
+      page-break-inside: auto; orphans: 2; widows: 2;
+    }
     #planSalida .doc-guia-title {
       font-size: 16pt; letter-spacing: 0; text-transform: none; color: #111;
       border-bottom: 2px solid #111; margin: 0 0 .8rem; padding-bottom: .2rem;
@@ -1186,13 +1191,12 @@
       </div>
 
       <h3>Acerca de</h3>
-      <p>Calculadora de CBD <strong id="ayudaVersion"></strong>. Creada por
-        <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a>; código, textos y fuentes
-        bajo licencia MIT, en <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">el
-        repositorio de GitHub</a>.</p>
-      <p>Herramienta informativa: no diagnostica, no trata ni sustituye a un profesional sanitario.
-        Se ejecuta por completo en tu navegador, no envía datos y solo hace una consulta de red si
-        pulsas «Buscar actualizaciones» en Ajustes.</p>
+      <p>Calculadora de CBD <strong id="ayudaVersion"></strong> · © 2026
+        <a href="https://github.com/carlymx" rel="noopener">CaRLymx</a> · licencia MIT ·
+        <a href="https://github.com/carlymx/calculadora-cbd" rel="noopener">github.com/carlymx/calculadora-cbd</a>.
+        Herramienta informativa: no diagnostica, no trata ni sustituye al consejo médico. Se ejecuta
+        en tu navegador y no envía datos; la única consulta de red es la de «Buscar actualizaciones»,
+        y solo al pulsarla.</p>
 
     </div>
 
@@ -1445,7 +1449,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0054';
+  var APP_VERSION = 'v261209-0055';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';

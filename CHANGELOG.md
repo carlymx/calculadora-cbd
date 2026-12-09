@@ -7,6 +7,30 @@ no se usa.
 
 ---
 
+## v261209-0055 — La guía impresa no gasta una hoja por la atribución
+
+La sección «Acerca de» que entró en la 0054 cabía justa: en la hoja informativa saltaba a página
+nueva y se llevaba un folio entero para dos líneas.
+
+- El bloque pasa a **un solo párrafo compacto**, y el aviso de herramienta informativa va dentro.
+- El enlace al repositorio **se lee como su URL** (`github.com/carlymx/calculadora-cbd`): en
+  papel, «el repositorio de GitHub» no lleva a ninguna parte.
+- **La última sección de la guía puede partirse** (`page-break-inside: auto`, `orphans`/`widows`
+  de 2): si no cabe entera, usa el hueco que quede en vez de abrir una página nueva. El resto de
+  secciones sigue sin partirse.
+
+### Verificación
+
+- **477 aserciones**, 0 fallos. Dos nuevas: que el texto del enlace es la URL y que existe la
+  regla de impresión de la última sección.
+- jsdom no aplica CSS de impresión: la maquetación se revisa en la vista previa antes de publicar.
+
+### Archivos
+
+- `calculadora_cbd.html`
+
+---
+
 ## v261209-0054 — Pie con licencia, «Acerca de» en la ayuda y actualizaciones según el origen
 
 Faltaba decir de quién es esto y dónde está, y el botón de actualizaciones trataba igual una
