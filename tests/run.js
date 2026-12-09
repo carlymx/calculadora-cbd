@@ -391,7 +391,9 @@ window.addEventListener('load', () => setTimeout(() => {
   ok('existe el token de borde de controles', /--input-border/.test(css));
   ok('el borde de los campos ya no usa --border', /border: 1px solid var\(--input-border\)/.test(css));
   ok('hay hoja de impresión', /@media print/.test(css));
-  ok('el título lleva versión', /v261202-00\d\d/.test(doc.title), doc.title);
+  ok('el título lleva versión', /·\s*v\d{6}-\d{4}$/.test(doc.title), doc.title);
+  ok('el título usa la versión de la app, no una copia a mano',
+     doc.title === 'Calculadora de dosis de CBD · ' + window.cbdAppVersion, doc.title);
 
   console.log('\n[21] S3 · la ADI es referencia, no alerta');
   desmarcar('anticoag'); desmarcar('ipp'); desmarcar('antibio');

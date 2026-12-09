@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Calculadora de dosis de CBD · v261202-0017</title>
+<title>Calculadora de dosis de CBD · v261209-0057</title>
 <meta name="description" content="Calculadora orientativa de dosis de CBD por peso, vía de administración y objetivo. No sustituye el consejo médico.">
 <style>
   :root {
@@ -1451,7 +1451,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0056';
+  var APP_VERSION = 'v261209-0057';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
@@ -4811,6 +4811,10 @@
   }
 
   function initAcerca() {
+    /* El título también sale de APP_VERSION: si no, se queda con la versión
+       del día que se escribió el HTML y la pestaña del navegador miente. */
+    var base = document.title.replace(/\s*·\s*v\d{6}-\d{4}\s*$/, '').trim();
+    document.title = base + ' · ' + APP_VERSION;
     var pie = el('pieVersion');
     if (pie) pie.textContent = APP_VERSION;
     var ayuda = el('ayudaVersion');

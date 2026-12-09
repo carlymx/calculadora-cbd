@@ -7,6 +7,28 @@ no se usa.
 
 ---
 
+## v261209-0057 — El título de la pestaña deja de mentir
+
+El `<title>` se quedó congelado en `v261202-0017` mientras la app iba por la 0056: la pestaña del
+navegador anunciaba una versión que ya no era. El pie sí estaba bien porque se rellena en
+ejecución.
+
+- El título se compone ahora en `initAcerca()` a partir de `APP_VERSION`, igual que el pie y la
+  Ayuda. No hay un segundo sitio donde la versión pueda quedarse atrás.
+- El literal del HTML se corrige también: sirve de respaldo cuando JavaScript no llega a correr.
+
+### Verificación
+
+- **478 aserciones**, 0 fallos. La que comprobaba un patrón `v261202-00\d\d` pasa a exigir el
+  formato `vYYMMDD-NNNN` y que el título sea exactamente el de `APP_VERSION`.
+
+### Archivos
+
+- `calculadora_cbd.html`
+- `tests/run.js`
+
+---
+
 ## v261209-0056 — El aviso de actualizaciones, en su sección; la guía impresa, sin «Acerca de»
 
 Dos cosas que no se veían hasta probarlas.
