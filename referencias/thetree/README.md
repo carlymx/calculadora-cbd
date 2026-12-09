@@ -17,15 +17,19 @@
 | `VALIDACION-1000.md` | Informe de las 1000 combinaciones (500 reales + 500 del modelo). |
 | `TABLA-combinaciones.md` | 81 combinaciones de peso × nivel × concentración (personas y mascotas). |
 | `FUENTES.md` | De dónde salen (o no) los valores: FDA, Epidiolex, calculadoras comerciales, referencias veterinarias. |
-| `calculadora-replica.html` | Réplica funcional offline. Ábrela con doble clic; expone `window.CalculadoraTheTree`. |
-| `child-scripts.js` | Bundle del tema hijo; contiene el módulo de la calculadora. |
+| `calculadora-replica.html` | Réplica funcional offline, con un aviso en la propia página. Ábrela con doble clic; expone `window.CalculadoraTheTree`. |
+| `child-scripts.js` | **Local, no publicado.** Bundle del tema hijo con el módulo de la calculadora. |
 | `datos/casos-1000.csv` | Los 1000 casos únicos generados (semilla fija). |
-| `datos/resultados-servidor.csv` | Las 500 respuestas reales del servidor. |
-| `datos/validacion-1000.csv` | Resultado fila a fila: original vs réplica. |
+| `datos/resultados-servidor.csv` | **Local, no publicado.** Las 500 respuestas reales del servidor. |
+| `datos/validacion-1000.csv` | **Local, no publicado.** Resultado fila a fila: original vs réplica. |
 | `datos/tabla-combinaciones.csv` | La tabla de combinaciones en CSV. |
 | `reverse/generar_casos_1000.py` | Genera los 1000 casos. |
 | `reverse/probe_1000.py` | Sondea 500 casos reales con 14 hilos, reintentos y cortacircuitos. |
 | `reverse/evaluar_1000.js` | Ejecuta la réplica en jsdom y regenera el informe. |
+
+**Qué se publica.** Solo lo que escribimos: los `.md` y los guiones de `reverse/`. El bundle
+ajeno y las respuestas crudas del servidor se quedan en local (ver `../.gitignore`): sirven para
+repetir la comparación, no para redistribuirlos.
 
 No se incluyen la instantánea completa del HTML (`pagina-es.html`, 455 KB), el JS del
 plugin `scripts.js` ni los sondeos históricos (`probe.py`, `probe_animal.py`,
@@ -91,7 +95,7 @@ Detalle en `VALIDACION-1000.md`.
 
 - `../GUIA-CBD-2026.md` — contexto científico, legal y de seguridad.
 - `../CALCULADORAS-CBD-REFERENCIA.md` — comparación con otras cinco calculadoras.
-- `../evidencias-calculadoras/` — JS capturado de Eurogrow, myCBD y Arkano.
+- `../evidencias-calculadoras/` — JS capturado de Eurogrow, myCBD y Arkano (local).
 
 **Fecha y vigencia:** la calculadora original es server-side y puede cambiar sin aviso.
 Si se vuelve a comparar, hay que repetir el sondeo y actualizar `datos/` y

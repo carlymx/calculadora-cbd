@@ -110,6 +110,15 @@
   }
   .error.visible { display: block; }
   .error.rojo { background: #fdecec; border-color: #f0b4b4; color: var(--rojo); }
+  .ref-aviso {
+    background: var(--aviso-fondo);
+    border: 1px solid #f0d38a;
+    color: var(--aviso);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin: 0 0 18px;
+    font-size: .95rem;
+  }
   #resultado { display: none; }
   #resultado.visible { display: block; }
   .resultado-cabecera h2 { margin: 0 0 6px; font-size: 1.35rem; }
@@ -147,6 +156,13 @@
 </head>
 <body>
 <main>
+  <div class="ref-aviso">
+    <strong>Referencia histórica, no forma parte de la Calculadora de CBD.</strong>
+    Réplica de estudio creada el 2026-12-03 para comparar respuestas con un sitio comercial.
+    No está enlazada desde la aplicación y no sirve para dosificarse: reproduce las cifras del
+    original, sin revisión clínica.
+  </div>
+
   <header>
     <h1>Réplica funcional · Calculadora de dosis de The Tree CBD</h1>
     <p>Copia offline con la lógica reconstruida a partir del formulario real (2026-12-03).

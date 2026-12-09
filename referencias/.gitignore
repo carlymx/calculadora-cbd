@@ -2,3 +2,11 @@ __pycache__/
 *.pyc
 node_modules/
 *.log
+
+# Capturas de terceros: se conservan en local para validar y comparar, pero no se
+# publican. Son código ajeno (bundle del sitio, extractos de otras calculadoras) o
+# respuestas crudas de su servidor. El análisis propio sí se publica, en los .md.
+thetree/child-scripts.js
+thetree/datos/resultados-servidor.csv
+thetree/datos/validacion-1000.csv
+evidencias-calculadoras/*.js

@@ -6,6 +6,10 @@ Estos archivos son extractos de JavaScript público, guardados únicamente para 
 reproducir y auditar las fórmulas descritas en
 `../CALCULADORAS-CBD-REFERENCIA.md`. Los derechos pertenecen a sus respectivos sitios.
 
+> **No se publican en el repositorio.** Son código ajeno: `../.gitignore` los deja fuera y solo
+> existen en la copia local, para repetir la auditoría. Lo que se publica es el análisis propio
+> de `../CALCULADORAS-CBD-REFERENCIA.md`, sin copiar el código.
+
 | Archivo | Origen | Qué contiene | SHA-256 (16) |
 |---|---|---|---|
 | `eurogrow-tabla.js` | `https://eurogrow.es/blog/calculadora-cbd-n835` → `themes/specialdev204-bootstrap/.../script_tabla.js` | Funciones `siguientePaso`, `calcularDosisFinal`, `calcularDosisSegunRespuestas`, `calcularDosisPerros`, etc. | `30195a73e1aa0e65` |
