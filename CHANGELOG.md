@@ -19,7 +19,7 @@ cocina, repostería— entre sus raciones.
   su dosis por toma, o avisa de que una ración la supera. Y con el peso del formulario, avisa si
   una ración al día pasa la ingesta diaria de referencia de la FSA —referencia, no techo—.
 - **Lo que no hace, y lo dice**: no estima la descarboxilación del cogollo ni las mermas por
-  calor o manipulación. Son una división, no un modelo; un factor inventado ahí se convierte en
+  calor o manipulación. Es una división, no un modelo; un factor inventado ahí se convierte en
   una dosis inventada.
 - **No hereda `#concentracion`** del formulario como sí hace el conversor: con la vía «comida»
   ese campo son mg por porción, y confundirlos daría una cifra falsa.
