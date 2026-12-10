@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Calculadora de dosis de CBD · v261209-0058</title>
+<title>Calculadora de dosis de CBD · v261209-0059</title>
 <meta name="description" content="Calculadora orientativa de dosis de CBD por peso, vía de administración y objetivo. No sustituye el consejo médico.">
 <style>
   :root {
@@ -1004,6 +1004,51 @@
     </div>
   </details>
 
+  <details class="util" id="comestibles">
+    <summary>
+      <span>🍪 Comestibles y recetas</span>
+      <span class="box-count" id="edEstado">mg por ración</span>
+    </summary>
+    <div class="u-body">
+      <p class="hint">Reparte el CBD de una tanda —infusión, aceite de cocina, repostería— entre
+      sus raciones. Es una división: parte de los miligramos que ya conoces y no estima la
+      descarboxilación del cogollo ni lo que se queda en el cacharro.</p>
+
+      <div class="u-grid">
+        <div>
+          <label for="edModo">¿Cómo mides el CBD?</label>
+          <select id="edModo">
+            <option value="mg" selected>Tengo los mg de la tanda</option>
+            <option value="aceite">Tengo mililitros y concentración</option>
+          </select>
+        </div>
+        <div id="edCampoMg">
+          <label for="edMg">CBD total de la tanda (mg)</label>
+          <input type="number" id="edMg" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div id="edCampoMl" class="is-hidden">
+          <label for="edMl">Aceite o tintura (ml)</label>
+          <input type="number" id="edMl" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div id="edCampoConc" class="is-hidden">
+          <label for="edConc">Concentración</label>
+          <input type="text" id="edConc" placeholder="Ej: 10% o 100 mg/ml">
+        </div>
+        <div>
+          <label for="edRaciones">Raciones de la tanda</label>
+          <input type="number" id="edRaciones" min="1" step="1" value="1" inputmode="numeric">
+        </div>
+      </div>
+
+      <p class="u-result" id="edResumen" aria-live="polite"></p>
+
+      <p class="ia-foot">El reparto casero nunca es exacto: el CBD no se mezcla igual en toda la
+      masa, así que dos raciones del mismo molde pueden no llevar lo mismo. Por vía oral el
+      efecto tarda entre 30 y 120 minutos y dura 4–8 horas (Millar et al. 2018; Perucca y
+      Bialer 2020): espera antes de repetir y empieza por una ración pequeña.</p>
+    </div>
+  </details>
+
   </section>
 
   <div id="planImpreso"><article id="planSalida" class="doc"></article></div>
@@ -1500,7 +1545,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0058';
+  var APP_VERSION = 'v261209-0059';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
@@ -4525,6 +4570,98 @@
     recalcular();
   }
 
+  /* F13 · Comestibles y recetas. Es una división, no un modelo: reparte el CBD
+     que ya sabes que lleva la tanda entre sus raciones. Deliberadamente no
+     hereda `#concentracion`: con la vía «comida» ese campo son mg por porción y
+     tomarlo por una concentración daría una cifra falsa. */
+  var actualizarComestibles = null;
+
+  function initComestibles() {
+    var caja = el('comestibles');
+    if (!caja) return;
+
+    var modo = el('edModo'), campoMg = el('edCampoMg');
+    var campoMl = el('edCampoMl'), campoConc = el('edCampoConc');
+    var fMg = el('edMg'), fMl = el('edMl'), fConc = el('edConc'), fRac = el('edRaciones');
+    var resumen = el('edResumen'), estado = el('edEstado');
+    if (!modo || !campoMg || !campoMl || !campoConc ||
+        !fMg || !fMl || !fConc || !fRac || !resumen) return;
+
+    function aNumero(campo) {
+      var v = parseFloat(String(campo.value).replace(',', '.'));
+      return (isFinite(v) && v > 0) ? v : NaN;
+    }
+
+    function pintar(texto, chip) {
+      resumen.textContent = texto;
+      if (estado) estado.textContent = chip;
+    }
+
+    function recalcular() {
+      var esAceite = modo.value === 'aceite';
+      campoMg.classList.toggle('is-hidden', esAceite);
+      campoMl.classList.toggle('is-hidden', !esAceite);
+      campoConc.classList.toggle('is-hidden', !esAceite);
+
+      var total = NaN;
+      if (esAceite) {
+        var ml = aNumero(fMl);
+        var conc = parseConcentracion(fConc.value, 'sublingual');
+        if (!isNaN(ml) && conc.mgPorMl) total = ml * conc.mgPorMl;
+      } else {
+        total = aNumero(fMg);
+      }
+
+      if (isNaN(total)) {
+        pintar('Escribe cuánto CBD lleva la tanda para poder repartirlo.', 'mg por ración');
+        return;
+      }
+
+      var raciones = aNumero(fRac);
+      if (isNaN(raciones)) {
+        pintar('Indica entre cuántas raciones se reparte la tanda.', 'faltan raciones');
+        return;
+      }
+
+      var porRacion = total / raciones;
+      var texto = numeroCorto(porRacion) + ' mg de CBD por ración · ' +
+        numeroCorto(total) + ' mg en total.';
+
+      var ult = window.cbdUltimo;
+      if (ult && ult.dosisPorToma > 0) {
+        var toma = ult.dosisPorToma;
+        if (porRacion > toma + 0.05) {
+          texto += ' La ración supera tu dosis calculada (' + numeroCorto(toma) + ' mg por toma).';
+        } else {
+          texto += ' Tu dosis calculada (' + numeroCorto(toma) + ' mg por toma) son ' +
+            numeroCorto(Math.round(toma / porRacion * 10) / 10) + ' raciones.';
+        }
+      }
+
+      /* ADI de la FSA con el peso del formulario: misma referencia que usa el
+         cálculo principal, y con el mismo matiz de que no es un techo. */
+      var peso = parseFloat(String(el('peso') ? el('peso').value : '').replace(',', '.'));
+      if (isFinite(peso) && peso > 0) {
+        var adi = peso * LIMITES.adiMgPorKg;
+        if (porRacion > adi + 0.05) {
+          texto += ' Una ración al día ya pasa la ingesta diaria de referencia de la FSA para ' +
+            numeroCorto(peso) + ' kg (' + numeroCorto(adi) + ' mg/día): es una referencia de ' +
+            'consumo crónico, no un techo terapéutico.';
+        }
+      }
+
+      pintar(texto, numeroCorto(porRacion) + ' mg/ración');
+    }
+
+    modo.addEventListener('change', recalcular);
+    var campos = [fMg, fMl, fConc, fRac];
+    for (var i = 0; i < campos.length; i++) campos[i].addEventListener('input', recalcular);
+    caja.addEventListener('toggle', recalcular);
+
+    actualizarComestibles = recalcular;
+    recalcular();
+  }
+
   function renderInteracciones() {
     var grid = el('iaGrid');
     if (!grid) return;
@@ -4736,6 +4873,7 @@
       guardarConcentraciones(separarConcentraciones(entrada.concRaw));
 
       window.cbdUltimo = res;
+      if (actualizarComestibles) actualizarComestibles();
       /* El historial se materializa al calcular: no hay botón aparte.
          Deduplica y no escribe nada en modo mostrador. */
       historialAnadir(res);
@@ -4933,6 +5071,7 @@
       initConsentimiento();
       initGlosario();
       initConversor();
+      initComestibles();
       initHistorial();
       initPlan();
       initAcerca();

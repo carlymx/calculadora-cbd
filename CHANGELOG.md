@@ -7,6 +7,42 @@ no se usa.
 
 ---
 
+## v261209-0059 — Calculadora de comestibles y recetas (F13)
+
+La primera herramienta de la pestaña Herramientas reparte el CBD de una tanda —infusión, aceite de
+cocina, repostería— entre sus raciones.
+
+- **Dos formas de meter el CBD**: los miligramos de la tanda, o mililitros de aceite/tintura con
+  su concentración (`10 %` o `100 mg/ml`, con el mismo lector que el resto de la app).
+- **Salida**: mg por ración y mg totales, con el contador del bloque resumiéndolo.
+- **Se compara con lo que ya sabes**: si hay un cálculo hecho, dice a cuántas raciones equivale
+  su dosis por toma, o avisa de que una ración la supera. Y con el peso del formulario, avisa si
+  una ración al día pasa la ingesta diaria de referencia de la FSA —referencia, no techo—.
+- **Lo que no hace, y lo dice**: no estima la descarboxilación del cogollo ni las mermas por
+  calor o manipulación. Son una división, no un modelo; un factor inventado ahí se convierte en
+  una dosis inventada.
+- **No hereda `#concentracion`** del formulario como sí hace el conversor: con la vía «comida»
+  ese campo son mg por porción, y confundirlos daría una cifra falsa.
+
+### Verificación
+
+- **514 aserciones**, 0 fallos. Diecisiete nuevas: reparto entero y con decimales, los dos modos,
+  `%` y `mg/ml` equivalentes, cero raciones sin división por cero, el aviso de la ADI a 70 kg
+  (10,5 mg/día), las dos ramas de la comparación con la dosis calculada, que no la toca, y que
+  el reparto se refresca solo al recalcular con otro peso.
+- **Visto:** captura de Brave headless con el bloque abierto en su pestaña; la rejilla cae en tres
+  columnas y no desborda.
+
+### Archivos
+
+- `calculadora_cbd.html`
+- `tests/run.js`
+- `PLAN.md`
+- `README.md`
+- `README_ES.md`
+
+---
+
 ## v261209-0058 — Shell de pestañas: Calculadora y Herramientas
 
 F12. La página deja de ser un formulario largo y pasa a tener dos pestañas, que es el sitio donde

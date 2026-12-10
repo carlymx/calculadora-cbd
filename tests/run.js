@@ -574,6 +574,76 @@ window.addEventListener('load', () => setTimeout(() => {
        dP.getElementById('panelCalculadora').hidden === true && !!dP.getElementById('calcBtn'));
   }, 20));
 
+  console.log('\n[46] F13 · comestibles y recetas');
+  const ed = q('comestibles');
+  ok('el bloque existe y arranca plegado', ed && ed.tagName === 'DETAILS' && !ed.hasAttribute('open'));
+  ok('vive en la pestaña Herramientas', ed.closest('.pestana-panel').id === 'panelHerramientas');
+  ok('las raciones arrancan en una: no se inventa un reparto', leer('edRaciones') === '1');
+
+  ed.open = true;
+  ed.dispatchEvent(new window.Event('toggle'));
+  ok('al abrirlo no hereda la concentración del formulario (ahí son mg por porción)',
+     leer('edConc') === '', leer('edConc'));
+
+  escribir('edMg', '1000'); escribir('edRaciones', '10');
+  ok('1000 mg en 10 raciones son 100 mg por ración',
+     /^100 mg de CBD por ración · 1000 mg en total\./.test(flat('edResumen')), flat('edResumen'));
+  ok('el contador del bloque lo resume', txt('edEstado') === '100 mg/ración', txt('edEstado'));
+
+  escribir('edRaciones', '3');
+  ok('un reparto que no da entero muestra un decimal',
+     /333\.3 mg de CBD por ración/.test(flat('edResumen')), flat('edResumen'));
+
+  escribir('edMg', '0');
+  ok('sin CBD no hay resultado, y lo dice', /Escribe cuánto CBD/.test(flat('edResumen')));
+
+  escribir('edMg', '1000'); escribir('edRaciones', '0');
+  ok('sin raciones no se divide por cero',
+     /cuántas raciones/.test(flat('edResumen')) && txt('edEstado') === 'faltan raciones');
+
+  escribir('edRaciones', '10');
+  q('edModo').value = 'aceite';
+  q('edModo').dispatchEvent(new window.Event('change', { bubbles: true }));
+  ok('el modo aceite cambia los campos visibles',
+     q('edCampoMg').classList.contains('is-hidden') &&
+     !q('edCampoMl').classList.contains('is-hidden') &&
+     !q('edCampoConc').classList.contains('is-hidden'));
+
+  escribir('edMl', '10'); escribir('edConc', '100 mg/ml');
+  ok('10 ml a 100 mg/ml son los mismos 100 mg por ración',
+     /100 mg de CBD por ración/.test(flat('edResumen')), flat('edResumen'));
+  escribir('edConc', '10%');
+  ok('el 10 % se lee igual que 100 mg/ml',
+     /100 mg de CBD por ración/.test(flat('edResumen')), flat('edResumen'));
+
+  ok('una ración de 100 mg avisa de que pasa la referencia de la FSA (70 kg → 10,5 mg/día)',
+     /10\.5 mg\/día/.test(flat('edResumen')) && /no un techo terapéutico/.test(flat('edResumen')),
+     flat('edResumen'));
+
+  const tomaActual = window.cbdUltimo.dosisPorToma;
+  q('edModo').value = 'mg';
+  q('edModo').dispatchEvent(new window.Event('change', { bubbles: true }));
+  escribir('edMg', String(tomaActual)); escribir('edRaciones', '2');
+  ok('media dosis por ración: dos raciones son una toma',
+     /son 2 raciones/.test(flat('edResumen')), flat('edResumen'));
+
+  escribir('edMg', String(tomaActual * 2)); escribir('edRaciones', '1');
+  ok('una ración que pasa la dosis calculada lo dice',
+     /supera tu dosis calculada/.test(flat('edResumen')), flat('edResumen'));
+
+  const dosisAntesEd = txt('doseTotal');
+  escribir('edMg', '500');
+  ok('el reparto no toca la dosis calculada', txt('doseTotal') === dosisAntesEd);
+
+  /* El reparto se refresca solo cuando cambia el cálculo (peso → otra dosis). */
+  escribir('edMg', '1000'); escribir('edRaciones', '1');
+  set('peso', '100'); submit();
+  const nuevaToma = window.cbdUltimo.dosisPorToma;
+  const tomaEnTexto = parseFloat((flat('edResumen').match(/\(([\d.]+) mg por toma\)/) || [])[1]);
+  ok('al recalcular la dosis, el reparto se actualiza solo',
+     Math.abs(tomaEnTexto - nuevaToma) < 0.05, [tomaEnTexto, nuevaToma, flat('edResumen')]);
+  set('peso', '70'); submit();
+
   console.log('\n[25] Herencia de la concentración');
   q('cvConc').value = '';
   cv.open = true;

@@ -26,9 +26,8 @@ cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 
 Si la caché de jsdom desapareciera: `cd tests && npm install`.
 
-**Lo siguiente es F13** (calculadora de comestibles y recetas). El shell de pestañas (F12) ya está
-en pie: dos pestañas siempre visibles, la activa recordada en el navegador y el conversor mudado
-a *Herramientas*.
+**Lo siguiente es F14** (calculadora de tópicos). F13 (comestibles y recetas) ya reparte el CBD
+de una tanda entre sus raciones; F14 y F15 comparten con ella el motor de concentración.
 
 **Publicación:** repositorio `carlymx/calculadora-cbd` con licencia MIT y GitHub Pages en
 <https://carlymx.github.io/calculadora-cbd/>. De `referencias/` se publica solo lo que
@@ -101,7 +100,8 @@ de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 | — | Perfiles, modo mostrador, panel de ajustes, tema y concentraciones múltiples | ✅ |
 | 2 | F07 experiencia · F08 objetivo · F09 titulación · F10 interacciones · F11 espectro | ✅ |
 | 3 | Shell de pestañas (F12) | ✅ |
-| 3 | Herramientas F13–F15 | ⬜ |
+| 3 | Comestibles y recetas (F13) | ✅ |
+| 3 | Tópicos y mascotas (F14–F15) | ⬜ |
 | 4 | Diario (F16), estadísticas (F17), recordatorios (F18) | ⬜ |
 
 Cobertura de las propuestas originales: **12 de 15**.
@@ -194,9 +194,8 @@ en `referencias/proyecto/DISENO-datos.md`.
 
 ## I.8 Pendiente inmediato
 
-**Fases 1, 2 y F12 cerradas.** Lo siguiente es **F13: calculadora de comestibles y recetas**, la
-primera herramienta que ocupa la pestaña nueva. Después F14 (tópicos) y F15 (mascotas), que
-comparten motor con ella.
+**Fases 1, 2, F12 y F13 cerradas.** Lo siguiente es **F14: calculadora de tópicos**, y después
+F15 (mascotas). Las tres viven en la pestaña Herramientas.
 
 **F12 quedó así (2026-12-09):** dos pestañas siempre visibles (Calculadora / Herramientas), el
 conversor mudado a Herramientas, la activa recordada en `localStorage`, navegación con flechas e
@@ -206,6 +205,14 @@ la pestaña Calculadora y el pie queda fuera de las dos.
 **Trampa que dejó F12:** el panel inactivo se oculta con `hidden`, y en papel no hay nada que
 pulsar. `@media print` fuerza `display: block` en los paneles ocultos y esconde la barra; sin eso,
 imprimir desde Herramientas entregaría una hoja en blanco.
+
+**Decisiones de F13 (2026-12-10):** el reparto de comestibles es **una división y nada más** —
+mg de la tanda ÷ raciones. No estima la descarboxilación del cogollo ni las pérdidas por calor o
+manipulación, porque no hay factor con respaldo y una cifra inventada ahí se convierte en una
+dosis. Tampoco hereda `#concentracion`: con la vía «comida» ese campo son mg por porción y
+tomarlo por una concentración daría un resultado falso. Sí compara la ración con la dosis
+calculada y con la ADI de la FSA para el peso del formulario, con el matiz de siempre: referencia,
+no techo.
 
 ## I.9 Trampas conocidas (han costado tiempo)
 
@@ -398,7 +405,7 @@ El **shell de pestañas (F12)** ya está hecho: las herramientas se añaden dent
 | ID | Funcionalidad | Esf. | Util. | Depende de | Dónde vive |
 |----|---------------|------|-------|-----------|-----------|
 | **F12** ✅ | Shell de pestañas + tokens de componente | L | Alta (habilitador) | — | Estructura general |
-| **F13** | Calculadora de comestibles y recetas | M | Alta | F12 | Pestaña *Herramientas* |
+| **F13** ✅ | Calculadora de comestibles y recetas | M | Alta | F12 | Pestaña *Herramientas* |
 | **F14** | Calculadora de tópicos | M | Media | F12, F13 (motor común) | Pestaña *Herramientas* |
 | **F15** | Calculadora para mascotas | M | Media | F12, F13 | Pestaña *Herramientas* (modo aparte) |
 | **F16** | Diario de consumo y síntomas | L | **Muy alta** | F12, F04 | Pestaña *Diario* |
@@ -525,7 +532,10 @@ campos; ninguna combinación de opciones produce una cifra sin justificación vi
 - **F12 ✅** shell y tokens (refactor visual, sin features nuevas): dos pestañas siempre
   visibles con el conversor mudado a Herramientas, barra de perfiles dentro de Calculadora,
   navegación con flechas e Inicio/Fin, y la activa recordada en `localStorage`. Ver §I.8.
-- **F13 → F14 → F15** sobre el mismo motor de concentración.
+- **F13 ✅** comestibles y recetas: mg de la tanda ÷ raciones, con la comparación contra la
+  dosis calculada y el aviso de la ADI de la FSA. Es una división a propósito: no estima
+  descarboxilación ni mermas.
+- **F14 → F15** sobre el mismo motor de concentración.
 
 **Criterio de cierre:** navegación por teclado entre pestañas, estado de la pestaña
 activa recordado en `localStorage`, y ningún estilo inline nuevo.
@@ -642,4 +652,4 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 *Última actualización: 2026-12-09. Publicado en <https://github.com/carlymx/calculadora-cbd>
 con licencia MIT. Fases 0, 1 y 2 cerradas, y con ellas F12 (shell de pestañas); lo siguiente
-es **F13** (comestibles y recetas), dentro de la pestaña Herramientas (§I.8).*
+es **F14** (tópicos), dentro de la pestaña Herramientas (§I.8).*
