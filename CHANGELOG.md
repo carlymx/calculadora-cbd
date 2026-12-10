@@ -7,6 +7,43 @@ no se usa.
 
 ---
 
+## v261209-0060 — Calculadora de tópicos (F14)
+
+Segunda herramienta de la pestaña Herramientas: la concentración final de una crema, un bálsamo o
+un aceite de masaje, o cuánto CBD hay que echar para llegar a una concentración buscada.
+
+- **Dos sentidos**: «tengo CBD y base, ¿qué concentración sale?» y «quiero esta concentración,
+  ¿cuánto CBD echo?».
+- **Base en ml o en g**, porque un aceite se mide en volumen y una crema en peso. La salida es
+  `mg/ml` o `mg/g`; el **% p/p solo con gramos**, que es cuando la cuenta es exacta (1000 mg en
+  100 g = 1 %). En mililitros haría falta la densidad de esa base concreta y suponerla sería
+  inventar.
+- **Aplicaciones por bote**: con la cantidad por aplicación (opcional) da los mg por aplicación y
+  cuántas salen del envase. Sin ese dato no se inventa una aplicación estándar.
+- **Sin comparación con la ADI ni con la dosis oral**: la ingesta diaria de referencia es para lo
+  que se traga, y por la piel el CBD pasa muy poco a la sangre (Millar et al. 2018). El aviso lo
+  dice: sirve para la zona donde se aplica, no para efectos generales.
+- Rejilla propia de dos o tres columnas (`#topicos .u-grid`): con cinco campos y etiquetas largas,
+  las cuatro columnas del grid general se apretaban y truncaban el selector.
+
+### Verificación
+
+- **532 aserciones**, 0 fallos. Dieciocho nuevas: los dos modos, ml y g, `% p/p` con gramos y su
+  ausencia con mililitros, aplicaciones por bote y aplicación mayor que el bote, divisor cero,
+  campos ocultos al cambiar de modo, y que no toca la dosis calculada.
+- **Visto:** capturas de Brave headless del bloque abierto; la rejilla cae en tres columnas
+  alineadas y el selector ya no se corta.
+
+### Archivos
+
+- `calculadora_cbd.html`
+- `tests/run.js`
+- `PLAN.md`
+- `README.md`
+- `README_ES.md`
+
+---
+
 ## v261209-0059 — Calculadora de comestibles y recetas (F13)
 
 La primera herramienta de la pestaña Herramientas reparte el CBD de una tanda —infusión, aceite de

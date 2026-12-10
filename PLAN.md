@@ -26,8 +26,8 @@ cd tests && NODE_PATH=~/.cache/calculadora-cbd-tests/node_modules node run.js
 
 Si la caché de jsdom desapareciera: `cd tests && npm install`.
 
-**Lo siguiente es F14** (calculadora de tópicos). F13 (comestibles y recetas) ya reparte el CBD
-de una tanda entre sus raciones; F14 y F15 comparten con ella el motor de concentración.
+**Lo siguiente es F15** (calculadora para mascotas), el último bloque de la pestaña Herramientas.
+F14 (tópicos) ya calcula la concentración final de una mezcla y los mg por aplicación.
 
 **Publicación:** repositorio `carlymx/calculadora-cbd` con licencia MIT y GitHub Pages en
 <https://carlymx.github.io/calculadora-cbd/>. De `referencias/` se publica solo lo que
@@ -101,7 +101,8 @@ de páginas al imprimir) está en `referencias/proyecto/PRUEBA-MANUAL.md`.
 | 2 | F07 experiencia · F08 objetivo · F09 titulación · F10 interacciones · F11 espectro | ✅ |
 | 3 | Shell de pestañas (F12) | ✅ |
 | 3 | Comestibles y recetas (F13) | ✅ |
-| 3 | Tópicos y mascotas (F14–F15) | ⬜ |
+| 3 | Tópicos (F14) | ✅ |
+| 3 | Mascotas (F15) | ⬜ |
 | 4 | Diario (F16), estadísticas (F17), recordatorios (F18) | ⬜ |
 
 Cobertura de las propuestas originales: **12 de 15**.
@@ -194,8 +195,8 @@ en `referencias/proyecto/DISENO-datos.md`.
 
 ## I.8 Pendiente inmediato
 
-**Fases 1, 2, F12 y F13 cerradas.** Lo siguiente es **F14: calculadora de tópicos**, y después
-F15 (mascotas). Las tres viven en la pestaña Herramientas.
+**Fases 1, 2, F12, F13 y F14 cerradas.** Lo siguiente es **F15: calculadora para mascotas**, que
+cierra la pestaña Herramientas antes de abrir la fase 4 (diario, estadísticas, recordatorios).
 
 **F12 quedó así (2026-12-09):** dos pestañas siempre visibles (Calculadora / Herramientas), el
 conversor mudado a Herramientas, la activa recordada en `localStorage`, navegación con flechas e
@@ -205,6 +206,12 @@ la pestaña Calculadora y el pie queda fuera de las dos.
 **Trampa que dejó F12:** el panel inactivo se oculta con `hidden`, y en papel no hay nada que
 pulsar. `@media print` fuerza `display: block` en los paneles ocultos y esconde la barra; sin eso,
 imprimir desde Herramientas entregaría una hoja en blanco.
+
+**Decisiones de F14 (2026-12-10):** la concentración es `mg ÷ base`, y el `% p/p` solo se
+calcula cuando la base va en gramos: en mililitros haría falta la densidad de esa base concreta y
+suponerla sería inventar. Tampoco se compara con la ADI —esa cifra es para lo que se traga— ni con
+la dosis calculada, porque la vía tópica no está en el motor oral y la absorción cutánea es muy
+baja (guía §2.2). El bloque avisa de que sirve para la zona aplicada, no para efectos generales.
 
 **Decisiones de F13 (2026-12-10):** el reparto de comestibles es **una división y nada más** —
 mg de la tanda ÷ raciones. No estima la descarboxilación del cogollo ni las pérdidas por calor o
@@ -406,7 +413,7 @@ El **shell de pestañas (F12)** ya está hecho: las herramientas se añaden dent
 |----|---------------|------|-------|-----------|-----------|
 | **F12** ✅ | Shell de pestañas + tokens de componente | L | Alta (habilitador) | — | Estructura general |
 | **F13** ✅ | Calculadora de comestibles y recetas | M | Alta | F12 | Pestaña *Herramientas* |
-| **F14** | Calculadora de tópicos | M | Media | F12, F13 (motor común) | Pestaña *Herramientas* |
+| **F14** ✅ | Calculadora de tópicos | M | Media | F12, F13 (motor común) | Pestaña *Herramientas* |
 | **F15** | Calculadora para mascotas | M | Media | F12, F13 | Pestaña *Herramientas* (modo aparte) |
 | **F16** | Diario de consumo y síntomas | L | **Muy alta** | F12, F04 | Pestaña *Diario* |
 | **F17** | Estadísticas del diario | M | Media | F16 | Pestaña *Diario* |
@@ -535,7 +542,10 @@ campos; ninguna combinación de opciones produce una cifra sin justificación vi
 - **F13 ✅** comestibles y recetas: mg de la tanda ÷ raciones, con la comparación contra la
   dosis calculada y el aviso de la ADI de la FSA. Es una división a propósito: no estima
   descarboxilación ni mermas.
-- **F14 → F15** sobre el mismo motor de concentración.
+- **F14 ✅** tópicos: concentración final de la mezcla (mg/ml, mg/g y % p/p con gramos) o los mg
+  necesarios para una concentración buscada, con aplicaciones por bote. Sin ADI: esa referencia es
+  para ingestión y la absorción cutánea es muy baja.
+- **F15** cierra la pestaña con un sub-modo veterinario.
 
 **Criterio de cierre:** navegación por teclado entre pestañas, estado de la pestaña
 activa recordado en `localStorage`, y ningún estilo inline nuevo.
@@ -650,6 +660,6 @@ Basándome en las calculadoras y apps de referencia que ya existen en el mercado
 
 ---
 
-*Última actualización: 2026-12-09. Publicado en <https://github.com/carlymx/calculadora-cbd>
-con licencia MIT. Fases 0, 1 y 2 cerradas, y con ellas F12 (shell de pestañas); lo siguiente
-es **F14** (tópicos), dentro de la pestaña Herramientas (§I.8).*
+*Última actualización: 2026-12-10. Publicado en <https://github.com/carlymx/calculadora-cbd>
+con licencia MIT. Fases 0, 1 y 2 cerradas, y con ellas F12–F14; lo siguiente es **F15**
+(mascotas), que cierra la pestaña Herramientas (§I.8).*

@@ -46,7 +46,7 @@ Interface language is Spanish.
 
 ## Tests
 
-514 assertions with [jsdom](https://github.com/jsdom/jsdom): the HTML is loaded, its JavaScript
+532 assertions with [jsdom](https://github.com/jsdom/jsdom): the HTML is loaded, its JavaScript
 executed, and the result checked as a person would. No browser needed, no visual checks.
 
 ```bash

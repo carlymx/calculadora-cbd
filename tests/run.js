@@ -644,6 +644,65 @@ window.addEventListener('load', () => setTimeout(() => {
      Math.abs(tomaEnTexto - nuevaToma) < 0.05, [tomaEnTexto, nuevaToma, flat('edResumen')]);
   set('peso', '70'); submit();
 
+  console.log('\n[47] F14 · tópicos: cremas y bálsamos');
+  const tb = q('topicos');
+  ok('el bloque existe y arranca plegado', tb && tb.tagName === 'DETAILS' && !tb.hasAttribute('open'));
+  ok('vive en la pestaña Herramientas', tb.closest('.pestana-panel').id === 'panelHerramientas');
+  ok('el contador arranca sin cifra, solo con la unidad', txt('tbEstado') === 'mg/ml', txt('tbEstado'));
+
+  escribir('tbMg', '1000'); escribir('tbBase', '100');
+  ok('1000 mg en 100 ml son 10 mg/ml',
+     /^10 mg\/ml · 1000 mg de CBD en 100 ml\.$/.test(flat('tbResumen')), flat('tbResumen'));
+  ok('el contador da la concentración', txt('tbEstado') === '10 mg/ml', txt('tbEstado'));
+
+  escribir('tbAplic', '1');
+  ok('con 1 ml por aplicación son 10 mg por aplicación',
+     /10 mg por aplicación/.test(flat('tbResumen')), flat('tbResumen'));
+  ok('y el bote da 100 aplicaciones', /da 100 aplicaciones/.test(flat('tbResumen')), flat('tbResumen'));
+
+  escribir('tbAplic', '200');
+  ok('una aplicación mayor que el bote se avisa',
+     /mayor que el bote entero/.test(flat('tbResumen')), flat('tbResumen'));
+
+  q('tbUnidad').value = 'g';
+  q('tbUnidad').dispatchEvent(new window.Event('change', { bubbles: true }));
+  escribir('tbAplic', '');
+  ok('en gramos se añade el % p/p exacto (1000 mg en 100 g = 1 %)',
+     /10 mg\/g/.test(flat('tbResumen')) && /1 % p\/p/.test(flat('tbResumen')), flat('tbResumen'));
+  ok('el contador lleva las dos lecturas', txt('tbEstado') === '10 mg/g · 1 %', txt('tbEstado'));
+
+  q('tbModo').value = 'objetivo';
+  q('tbModo').dispatchEvent(new window.Event('change', { bubbles: true }));
+  ok('el modo objetivo cambia los campos visibles',
+     q('tbCampoMg').classList.contains('is-hidden') &&
+     !q('tbCampoObj').classList.contains('is-hidden'));
+  escribir('tbObjetivo', '10');
+  ok('para 10 mg/g en 100 g hacen falta 1000 mg (1 g)',
+     /^Para 10 mg\/g en 100 g necesitas 1000 mg de CBD \(1 g\)\.$/.test(flat('tbResumen')),
+     flat('tbResumen'));
+
+  escribir('tbObjetivo', '0');
+  ok('sin concentración buscada no inventa', /concentración que buscas/.test(flat('tbResumen')));
+
+  q('tbModo').value = 'mezcla';
+  q('tbModo').dispatchEvent(new window.Event('change', { bubbles: true }));
+  q('tbUnidad').value = 'ml';
+  q('tbUnidad').dispatchEvent(new window.Event('change', { bubbles: true }));
+  escribir('tbMg', '');
+  ok('sin CBD no calcula', /cuánto CBD añades/.test(flat('tbResumen')));
+  escribir('tbMg', '1000'); escribir('tbBase', '');
+  ok('sin base no calcula', /cuánta base/.test(flat('tbResumen')));
+
+  q('tbBase').value = '0';
+  q('tbBase').dispatchEvent(new window.Event('input', { bubbles: true }));
+  ok('una base de cero no se usa como divisor', /cuánta base/.test(flat('tbResumen')));
+
+  const dosisAntesTb = txt('doseTotal');
+  escribir('tbMg', '500'); escribir('tbBase', '50');
+  ok('los tópicos no tocan la dosis calculada', txt('doseTotal') === dosisAntesTb);
+  ok('500 mg en 50 ml siguen siendo 10 mg/ml',
+     /^10 mg\/ml/.test(flat('tbResumen')), flat('tbResumen'));
+
   console.log('\n[25] Herencia de la concentración');
   q('cvConc').value = '';
   cv.open = true;

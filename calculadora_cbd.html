@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="color-scheme" content="light dark">
-<title>Calculadora de dosis de CBD · v261209-0059</title>
+<title>Calculadora de dosis de CBD · v261209-0060</title>
 <meta name="description" content="Calculadora orientativa de dosis de CBD por peso, vía de administración y objetivo. No sustituye el consejo médico.">
 <style>
   :root {
@@ -252,6 +252,9 @@
     display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: .7rem; margin: .8rem 0 .4rem;
   }
+  /* Tópicos tiene más campos y etiquetas largas: dos o tres columnas, nunca
+     cuatro apretadas. */
+  #topicos .u-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
   .u-result { font-size: .82rem; font-weight: 600; margin: .2rem 0 .4rem; line-height: 1.5; }
 
   /* ============================================================
@@ -1049,6 +1052,57 @@
     </div>
   </details>
 
+  <details class="util" id="topicos">
+    <summary>
+      <span>🧴 Tópicos: cremas y bálsamos</span>
+      <span class="box-count" id="tbEstado">mg/ml</span>
+    </summary>
+    <div class="u-body">
+      <p class="hint">Calcula la concentración final al mezclar CBD con una base —crema, aceite
+      portador, manteca— o cuánto CBD hace falta para llegar a una concentración buscada.</p>
+
+      <div class="u-grid">
+        <div>
+          <label for="tbModo">¿Qué quieres saber?</label>
+          <select id="tbModo">
+            <option value="mezcla" selected>Ver la concentración</option>
+            <option value="objetivo">Cuánto CBD echar</option>
+          </select>
+        </div>
+        <div>
+          <label for="tbUnidad">Base medida en</label>
+          <select id="tbUnidad">
+            <option value="ml" selected>Mililitros (aceites)</option>
+            <option value="g">Gramos (cremas y mantecas)</option>
+          </select>
+        </div>
+        <div id="tbCampoMg">
+          <label for="tbMg">CBD añadido (mg)</label>
+          <input type="number" id="tbMg" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div id="tbCampoObj" class="is-hidden">
+          <label for="tbObjetivo">Concentración buscada</label>
+          <input type="number" id="tbObjetivo" min="0" step="0.1" inputmode="decimal" placeholder="mg por unidad">
+        </div>
+        <div>
+          <label for="tbBase">Base de la mezcla</label>
+          <input type="number" id="tbBase" min="0" step="0.1" inputmode="decimal">
+        </div>
+        <div>
+          <label for="tbAplic">Por aplicación</label>
+          <input type="number" id="tbAplic" min="0" step="0.1" inputmode="decimal" placeholder="ml o g · opcional">
+        </div>
+      </div>
+
+      <p class="u-result" id="tbResumen" aria-live="polite"></p>
+
+      <p class="ia-foot">Por la piel el CBD pasa muy poco a la sangre: sirve para la zona donde lo
+      aplicas, no para efectos generales (Millar et al. 2018). No se compara con la ingesta diaria
+      de referencia porque esa cifra es para lo que se traga. Evita ojos, mucosas y piel dañada, y
+      prueba en una zona pequeña antes de extenderlo.</p>
+    </div>
+  </details>
+
   </section>
 
   <div id="planImpreso"><article id="planSalida" class="doc"></article></div>
@@ -1545,7 +1599,7 @@
      que vuelva a pedirse (útil si cambia el contenido del aviso). */
   /* Se comprueba en tests/run.js contra el nombre del fichero: si alguien
      copia el HTML a otra versión y no la sube, el test falla. */
-  var APP_VERSION = 'v261209-0059';
+  var APP_VERSION = 'v261209-0060';
 
   var URL_REPO = 'https://github.com/carlymx/calculadora-cbd';
   var URL_APP = 'https://carlymx.github.io/calculadora-cbd/calculadora_cbd.html';
@@ -4662,6 +4716,97 @@
     recalcular();
   }
 
+  /* F14 · Tópicos. Concentración final al mezclar CBD con una base, o los mg
+     necesarios para llegar a una concentración buscada. El % solo se calcula con
+     gramos: en ml haría falta la densidad real de cada base y sería un invento.
+     No se compara con la ADI porque esa referencia es para lo que se traga. */
+  function initTopicos() {
+    var caja = el('topicos');
+    if (!caja) return;
+
+    var modo = el('tbModo'), unidad = el('tbUnidad');
+    var campoMg = el('tbCampoMg'), campoObj = el('tbCampoObj');
+    var fMg = el('tbMg'), fObj = el('tbObjetivo'), fBase = el('tbBase'), fAplic = el('tbAplic');
+    var resumen = el('tbResumen'), estado = el('tbEstado');
+    if (!modo || !unidad || !campoMg || !campoObj ||
+        !fMg || !fObj || !fBase || !fAplic || !resumen) return;
+
+    function aNumero(campo) {
+      var v = parseFloat(String(campo.value).replace(',', '.'));
+      return (isFinite(v) && v > 0) ? v : NaN;
+    }
+
+    /* Con gramos, el % p/p es una cuenta exacta. Con ml, no. */
+    function porcentajeTexto(p) {
+      return p >= 0.1 ? numeroCorto(p) : p.toFixed(2);
+    }
+
+    function pintar(texto, chip) {
+      resumen.textContent = texto;
+      if (estado) estado.textContent = chip;
+    }
+
+    function recalcular() {
+      var buscando = modo.value === 'objetivo';
+      campoMg.classList.toggle('is-hidden', buscando);
+      campoObj.classList.toggle('is-hidden', !buscando);
+
+      var u = unidad.value === 'g' ? 'g' : 'ml';
+      var base = aNumero(fBase);
+      if (isNaN(base)) {
+        pintar('Escribe cuánta base lleva la mezcla.', 'mg/' + u);
+        return;
+      }
+
+      var mg;
+      var texto;
+      if (buscando) {
+        var concBuscada = aNumero(fObj);
+        if (isNaN(concBuscada)) {
+          pintar('Indica la concentración que buscas.', 'mg/' + u);
+          return;
+        }
+        mg = concBuscada * base;
+        texto = 'Para ' + numeroCorto(concBuscada) + ' mg/' + u + ' en ' +
+          numeroCorto(base) + ' ' + u + ' necesitas ' + numeroCorto(mg) + ' mg de CBD' +
+          (mg >= 1000 ? ' (' + numeroCorto(mg / 1000) + ' g).' : '.');
+      } else {
+        mg = aNumero(fMg);
+        if (isNaN(mg)) {
+          pintar('Escribe cuánto CBD añades a la base.', 'mg/' + u);
+          return;
+        }
+        texto = numeroCorto(mg / base) + ' mg/' + u + ' · ' + numeroCorto(mg) +
+          ' mg de CBD en ' + numeroCorto(base) + ' ' + u;
+        if (u === 'g') texto += ' · ' + porcentajeTexto(mg / (base * 10)) + ' % p/p';
+        texto += '.';
+      }
+
+      var conc = mg / base;
+      var aplic = aNumero(fAplic);
+      if (!isNaN(aplic)) {
+        texto += ' Con ' + numeroCorto(aplic) + ' ' + u + ' por aplicación son ' +
+          numeroCorto(conc * aplic) + ' mg por aplicación';
+        var veces = base / aplic;
+        texto += veces >= 1
+          ? '; el bote da ' + numeroCorto(Math.floor(veces)) + ' aplicaciones.'
+          : '; esa aplicación es mayor que el bote entero.';
+      }
+
+      var chip = numeroCorto(conc) + ' mg/' + u;
+      if (u === 'g') chip += ' · ' + porcentajeTexto(conc / 10) + ' %';
+      pintar(texto, chip);
+    }
+
+    modo.addEventListener('change', recalcular);
+    unidad.addEventListener('change', recalcular);
+    var campos = [fMg, fObj, fBase, fAplic];
+    for (var i = 0; i < campos.length; i++) campos[i].addEventListener('input', recalcular);
+    caja.addEventListener('toggle', recalcular);
+
+    recalcular();
+  }
+
   function renderInteracciones() {
     var grid = el('iaGrid');
     if (!grid) return;
@@ -5072,6 +5217,7 @@
       initGlosario();
       initConversor();
       initComestibles();
+      initTopicos();
       initHistorial();
       initPlan();
       initAcerca();
